@@ -60,6 +60,7 @@ window.DATA = {
     { src : "assets/album/yes.mp4", type: "video", caption: "Always yes"},
     { src : "assets/album/gliphye.jpg", caption: "R.I.P Gliphye"},
     { src : "assets/album/porquinhos.mp4", type: "video", caption: "Nós porquinhos"},
+    { src : "assets/album/us.mp4", type: "video", caption: "Nós core"},
 
 
   ],
