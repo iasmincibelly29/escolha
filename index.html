@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👑</text></svg>"
+    />
+    <title>Muel — 16 Years of Magic</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <script>
+      window.onerror = function (m, s, l) {
+        var d = document.createElement("div");
+        d.id = "err";
+        d.textContent =
+          "Erro em " +
+          String(s || "")
+            .split("/")
+            .pop() +
+          " linha " +
+          l +
+          ": " +
+          m +
+          " — confira vírgulas, aspas e chaves no data.js";
+        document.body.appendChild(d);
+      };
+    </script>
+    <div id="fx"></div>
+    <div id="toast"></div>
+    <button
+      id="musicBtn"
+      class="round hide"
+      aria-label="Ligar ou desligar música"
+    >
+      <img src="assets/icons/k_note.png" alt="" />
+    </button>
+
+    <section id="intro" class="screen on">
+      <button id="bigBubble" aria-label="Toque para abrir a bolha">
+        <span>toque</span>
+      </button>
+      <div id="title" class="hide">
+        <img class="crown" src="assets/icons/crown.png" alt="" />
+        <h1 id="tTitle"></h1>
+        <p id="tSub"></p>
+        <button id="openBtn" class="pill"></button>
+      </div>
+    </section>
+
+    <section id="hub" class="screen">
+      <header class="hubhead">
+        <img class="crown sm" src="assets/icons/crown.png" alt="" />
+        <div class="spk">
+          <img src="assets/icons/k_sparkle2.png" alt="" /><img
+            src="assets/icons/k_sparkle1.png"
+            alt=""
+          /><img src="assets/icons/k_sparkle3.png" alt="" />
+        </div>
+        <h2 id="hubTitle"></h2>
+        <p id="carinho"></p>
+      </header>
+      <div id="chapters"></div>
+      <img class="cat" src="assets/icons/k_butterfly.png" alt="" />
+      <div class="hubfoot">
+        <button id="albumBtn" class="pill ghost">
+          <img class="bi" src="assets/icons/k_heartgem.png" alt="" />
+          Álbum</button
+        ><button id="notesBtn" class="pill ghost">
+          <img class="bi" src="assets/icons/k_envelope.png" alt="" />
+          Cartinhas</button
+        ><button id="chkBtn" class="pill ghost hide">Verificar arquivos</button
+        ><button id="finalBtn" class="pill gold">✦ O final</button>
+      </div>
+    </section>
+
+    <section id="chat" class="screen">
+      <div class="chead">
+        <button id="homeBtn" class="round" aria-label="Voltar ao arquivo">
+          ‹
+        </button>
+        <img id="hAv" class="av" alt="" />
+        <div><b id="hName"></b><small id="hSt">online</small></div>
+        <span id="chTitle"></span>
+        <button id="dateBtn" class="round" aria-label="Linha do tempo">
+          ♡
+        </button>
+      </div>
+
+      <div id="datePanel" hidden>
+        <button id="dateClose" type="button">✕</button>
+        <h3>Nossa linha do tempo</h3>
+        <div id="dateList"></div>
+      </div>
+
+      <div id="msgs"></div>
+      <div class="ctrl">
+        <button id="backBtn" aria-label="Voltar">⏮</button
+        ><button id="nextBtn" class="big">Próxima ▶</button>
+      </div>
+    </section>
+
+    <section id="album" class="screen">
+      <header class="hubhead">
+        <h2>Álbum</h2>
+        <p>Nois✦</p>
+      </header>
+      <div id="albumGrid"></div>
+      <div class="hubfoot">
+        <button id="albumBack" class="pill">‹ Voltar</button>
+      </div>
+    </section>
+    <section id="final" class="screen"><div id="finalBox"></div></section>
+
+    <div id="notes" class="overlay">
+      <div class="notes-panel">
+        <header class="notes-heading">
+          <span>♡</span>
+          <h2>Cartinhas para você</h2>
+          <p>Pequenos pedaços do que eu sinto.</p>
+        </header>
+
+        <div id="notesGrid" class="notes-grid"></div>
+
+        <div id="noteReader" class="note-reader" hidden>
+          <div class="note">
+            <small id="nFrom"></small>
+            <div class="note-decoration">♡</div>
+            <h3 id="nTitle"></h3>
+            <p id="nText"></p>
+            <div class="nav">
+              <button id="nPrev" class="round">‹</button>
+              <span id="nCount"></span>
+              <button id="nNext" class="round">›</button>
+            </div>
+            <button id="nBack" class="pill ghost">‹ Voltar às cartinhas</button>
+          </div>
+        </div>
+
+        <button id="nClose" class="pill ghost notes-close">Fechar</button>
+      </div>
+    </div>
+
+    <div id="passwordModal" class="password-overlay" hidden>
+      <div class="password-card">
+        <button id="passwordClose" class="password-close">✕</button>
+        <div class="password-heart">♡</div>
+        <h3>Uma lembrança guardada...</h3>
+        <p>
+          Algumas datas precisam de uma pequena chave para serem abertas caso
+          esteja com preguiça. 💗
+        </p>
+
+        <form id="passwordForm">
+          <input
+            id="datePassword"
+            type="password"
+            inputmode="numeric"
+            maxlength="6"
+            placeholder="Digite a senha"
+            autocomplete="off"
+          />
+          <p id="passwordError"></p>
+          <button type="submit" class="pill">Desbloquear ♡</button>
+        </form>
+        <small>Uma data especial...</small>
+      </div>
+    </div>
+
+    <script src="icons.js"></script>
+    <script src="data.js"></script>
+    <script src="media.js"></script>
+    <script src="media2.js"></script>
+    <script src="audios.js"></script>
+    <script src="chat.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

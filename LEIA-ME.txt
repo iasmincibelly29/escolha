@@ -1,0 +1,92 @@
+MUEL — 16 YEARS OF MAGIC  |  Guia rápido (para editar no celular)
+
+Tudo que é [DEMO] é FICTÍCIO. Troque pelo conteúdo real e apague os [DEMO].
+Você só precisa editar o arquivo data.js (e colocar arquivos em assets/).
+
+1) COMO ABRIR O SITE
+Extraia o ZIP. Abra a pasta MUEL-16 e toque em index.html (abre no Chrome).
+Funciona sem internet e sem servidor.
+
+2) COMO TESTAR NO ACODE
+Abra a pasta MUEL-16 no Acode. Abra o index.html, toque no menu (⋮) e
+escolha "Preview/Run" (Executar). Depois de mexer no data.js, salve e atualize.
+Se o áudio não tocar no preview, abra o index.html direto no Chrome.
+
+3) COMO INSERIR SEUS ÁUDIOS
+Coloque os arquivos em assets/audio/episodes/ (conversa e flashbacks),
+assets/audio/final/ (o áudio novo) e assets/audio/music/ (músicas de fundo:
+for-good.mp3). Use nomes simples, sem espaços e sem acento.
+Depois escreva o caminho no data.js, ex.: audio: "assets/audio/episodes/audio-01.m4a"
+Só use áudios e músicas que você tem autorização para usar.
+
+4) COMO INSERIR IMAGENS
+Coloque em assets/images/ e use na conversa:
+{ type: "image", sender: "elphie", src: "assets/images/lembranca-01.jpg", text: "legenda" }
+
+5) COMO ADICIONAR UMA MENSAGEM
+Dentro de items: [ ... ] de um capítulo, adicione (com vírgula entre itens):
+{ type: "text", sender: "elphie", text: "Sua mensagem", time: "20:14", delay: 1800 }
+sender: "elphie" (você) ou "glinda" (Muel). delay = espera em milissegundos.
+Opcionais: typing: false (sem "digitando..."), reaction: "💗".
+Áudio: { type: "audio", sender: "glinda", audio: "assets/...m4a", time: "20:15", delay: 1200, recordingDuration: 4 }
+Outros tipos: { type: "date", text: "12 de março de 2023" } e { type: "narration", text: "..." }
+(narração = texto novo do site; aparece marcado "narração do site", nunca como mensagem antiga).
+
+6) COMO CRIAR UM CAPÍTULO
+Em chapters, copie um bloco { id: "c7", kicker: "Capítulo 7", title: "...", subtitle: "...", items: [ ... ] }.
+O id precisa ser único. Para mudar o nome, edite title/subtitle/kicker.
+Opcional: music: "suave" para trocar a música de fundo só nesse capítulo.
+
+7) COMO CRIAR UMA ESCOLHA
+{ type: "choice", sender: "elphie", text: "Quer relembrar?", options: [
+  { label: "Sim, vamos relembrar", action: "flashback-01" },
+  { label: "Não, me conta!", action: "continue" } ] }
+action "continue" segue a conversa. Outro nome abre o flashback com esse id.
+
+8) COMO ADICIONAR UM FLASHBACK
+Em flashbacks, copie o bloco, mude o id (ex.: "flashback-02"), title, date e
+coloque em messages as mensagens/áudios REAIS, exatamente como foram.
+
+9) COMO SUBSTITUIR O ÁUDIO FINAL
+Grave, salve como assets/audio/final/audio-final.m4a (substitui o arquivo) ou
+mude final.audio no data.js. A frase final e as frases de preparação (final.lines)
+também ficam em data.js. A frase "Por sua causa, tudo mudou em mim." aparece depois do áudio.
+
+MÚSICA DE FUNDO / CARINHOS / CARTINHAS
+music: cadastre as faixas. musicByScreen: escolhe qual toca em cada tela (baixinha,
+e diminui quando uma voz toca). O botão ♪ liga/desliga. carinhos: frases que giram
+no menu. cartinhas: botão "✉ Cartinhas". Em config, deixe unlockFinalAlways: false
+no fim, para o final só abrir depois de ver todos os capítulos.
+
+10) COMO GERAR O ZIP
+No app de arquivos do Android, segure a pasta MUEL-16 > Compactar/Comprimir > ZIP.
+Renomeie para MUEL-16-CAPSULA-DO-TEMPO.zip.
+
+11) COMO TESTAR OS CAMINHOS
+Toque no ▶ de cada áudio. Se aparecer "áudio não encontrado", o nome/pasta está
+errado (letras maiúsculas e minúsculas importam; extensão .m4a ≠ .mp3).
+Imagem que não aparece = mesmo problema. Música: o botão ♪ não dá erro, apenas fica em silêncio.
+Se o site ficar em branco, falta uma vírgula, chave ou aspas no data.js.
+
+AVATARES
+Vêm como SVG ilustrados originais. Para usar PNG: coloque em assets/avatars/ e mude
+avatars no data.js.
+
+VERIFICADOR DE ARQUIVOS (passo 11, mais fácil)
+Abra o site com #teste no endereço (ex.: .../index.html#teste). No menu aparece o botão
+"Verificar arquivos": ele lista todo áudio, música e imagem do data.js com ✓ (achou) ou ✗ (não achou).
+Mensagem vermelha no topo = erro de digitação no data.js (diz a linha).
+Fotos aparecem em moldura de polaroid; tocar na foto abre em tela cheia.
+Sons: um sininho suave toca a cada mensagem recebida; o botão ♪ desliga tudo.
+Seu progresso (capítulos vistos) fica salvo no celular.
+
+MENSAGENS EM TEXTO (formato novo)
+No data.js, em DATA.raw, cada linha é: [dd/mm/aaaa, h:mm AM] Muel: texto  (Muel=Glinda, Belly=Elphye, Meta AI=centro).
+Comandos no lugar do texto: #audio chave | #foto chave legenda | #fig chave | #figx chave (apagada) | #fwd Nome (linhas abaixo).
+Para o áudio do Muel mostrar uma foto enquanto grava: #audio chave foto=chave_da_foto. As chaves estão em media.js.
+Títulos do "Você lembra disso?": DATA.titles["dd/mm/aaaa"] = ["título","resumo"].
+
+ÁLBUM (fotos e vídeos soltos, fora das mensagens)
+Coloque os arquivos em assets/album/ e liste em DATA.album no data.js:
+album: [ { src: "assets/album/foto-01.jpg", caption: "legenda" }, { src: "assets/album/video-01.mp4", type: "video", caption: "legenda" } ]
+Toque na miniatura para abrir. Vídeos não tocam sozinhos. A ordem das mensagens é sempre pela data e hora, mesmo se você escrever fora de ordem.

@@ -1,0 +1,1214 @@
+/* app.js — o motor do site. Para adicionar lembranças, edite só o data.js. */
+(function () {
+  const D = window.DATA,
+    $ = (s) => document.querySelector(s),
+    $$ = (s) => [...document.querySelectorAll(s)];
+  const el = (t, c, h) => {
+    const e = document.createElement(t);
+    if (c) e.className = c;
+    if (h != null) e.innerHTML = h;
+    return e;
+  };
+  const esc = (s) =>
+    String(s).replace(
+      /[&<>]/g,
+      (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c],
+    );
+  const fmt = (s) => {
+    s = Math.floor(s || 0);
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  };
+  const nm = (k) => D.names[k] || k;
+  const show = (id) => {
+    $$(".screen").forEach((s) => s.classList.toggle("on", s.id === id));
+  };
+  function toast(t) {
+    const x = $("#toast");
+    x.textContent = t;
+    x.classList.add("on");
+    setTimeout(() => x.classList.remove("on"), 2200);
+  }
+
+  /* ---------- efeitos: bolhas e brilhos ---------- */
+  const fx = $("#fx");
+  setInterval(() => {
+    if (fx.children.length > 14) return;
+    const b = el("i", "bub"),
+      s = 14 + Math.random() * 50;
+    b.style.cssText = `width:${s}px;height:${s}px;left:${Math.random() * 100}%;animation-duration:${9 + Math.random() * 10}s`;
+    b.onanimationend = () => b.remove();
+    fx.appendChild(b);
+  }, 1100);
+  function spark(
+    x,
+    y,
+    n = 18,
+    cols = ["#ff7eb6", "#2fbf8a", "#f3d27a", "#fff"],
+  ) {
+    for (let i = 0; i < n; i++) {
+      const s = el("b", "sp"),
+        a = Math.random() * 6.28,
+        d = 40 + Math.random() * 110;
+      s.style.cssText = `left:${x}px;top:${y}px;background:${cols[i % cols.length]};--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px`;
+      s.onanimationend = () => s.remove();
+      document.body.appendChild(s);
+    }
+  }
+
+  /* ---------- música de fundo ---------- */
+  const mus = new Audio();
+  mus.loop = true;
+  let musOn = true,
+    curKey = null,
+    voice = false,
+    vt;
+  function setVol() {
+    mus.volume = mus._v || 0.12;
+  }
+  /* a música PAUSA quando um áudio abre e VOLTA quando ele termina/pausa */
+  function syncMus(now) {
+    clearTimeout(vt);
+    const f = () => {
+      if (musOn && !voice && curKey) mus.play().catch(() => {});
+      else mus.pause();
+    };
+    now ? f() : (vt = setTimeout(f, 250));
+  }
+  function voiceOn() {
+    voice = true;
+    clearTimeout(vt);
+    mus.pause();
+  }
+  function voiceOff() {
+    voice = false;
+    syncMus();
+  }
+  function music(key) {
+    const t = D.music[key];
+    if (!t) {
+      curKey = null;
+      mus.pause();
+      return;
+    }
+    if (curKey !== key) {
+      curKey = key;
+      mus.src = t.src;
+      mus._v = t.volume ?? 0.12;
+    }
+    setVol();
+    syncMus(true);
+  }
+  $("#musicBtn").onclick = (e) => {
+    musOn = !musOn;
+    e.currentTarget.classList.toggle("off", !musOn);
+    syncMus(true);
+  };
+
+  /* ---------- abertura ---------- */
+  $("#tTitle").textContent = D.title;
+  $("#tSub").textContent = D.subtitle;
+  $("#openBtn").textContent = D.openButton;
+  $("#hubTitle").textContent = D.hubTitle;
+  $("#bigBubble").onclick = (e) => {
+    const b = e.currentTarget,
+      r = b.getBoundingClientRect();
+    const cx = r.left + r.width / 2,
+      cy = r.top + r.height / 2;
+    spark(cx, cy, 44);
+    b.classList.add("pop");
+    [0, 300].forEach((dl, k) =>
+      setTimeout(
+        () => {
+          const g = el("i", "pring");
+          g.style.cssText =
+            `left:${cx}px;top:${cy}px;width:${r.width}px;height:${r.width}px` +
+            (k ? ";border-color:rgba(160,235,210,.95)" : "");
+          document.body.appendChild(g);
+          setTimeout(() => g.remove(), 2400);
+        },
+        650 + dl * 3,
+      ),
+    );
+    for (let k = 0; k < 26; k++)
+      setTimeout(() => {
+        const a = Math.random() * 6.283,
+          d = r.width * (0.45 + Math.random() * 0.55),
+          z = 8 + Math.random() * 16,
+          g = el("i", "pdrop");
+        g.style.cssText = `left:${cx + Math.cos(a) * r.width * 0.45}px;top:${cy + Math.sin(a) * r.width * 0.45}px;width:${z}px;height:${z}px;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px`;
+        document.body.appendChild(g);
+        setTimeout(() => g.remove(), 2600);
+      }, 650);
+    chime(523, 0.3, 0.07);
+    setTimeout(() => chime(784, 0.4, 0.06), 120);
+    setTimeout(() => {
+      b.remove();
+      $("#title").classList.remove("hide");
+    }, 2200);
+    $("#musicBtn").classList.remove("hide");
+    music(D.musicByScreen.hub);
+  };
+  $("#openBtn").onclick = () => {
+    buildHub();
+    show("hub");
+  };
+
+  /* ---------- menu (hub) ---------- */
+  // Progresso do WhatsApp: permanece apenas enquanto o site estiver aberto.
+  const done = new Set();
+  const chapterProgress = new Map();
+  let ci = 0;
+
+  function saveChapterProgress() {
+    if (!E.ch) return;
+
+    const id = E.ch.id;
+    const reached = Math.max(chapterProgress.get(id) || 0, E.i);
+
+    chapterProgress.set(id, reached);
+
+    if (reached >= E.seq.length) {
+      done.add(id);
+    }
+  }
+  setInterval(() => {
+    const c = D.carinhos;
+    if (!c.length) return;
+    const p = $("#carinho");
+    p.style.opacity = 0;
+    setTimeout(() => {
+      p.textContent = c[ci++ % c.length];
+      p.style.opacity = 1;
+    }, 800);
+  }, 6500);
+  const ALBUM_SEEN_KEY = "muel16_album_items_seen";
+  const NOTES_SEEN_KEY = "muel16_notes_seen";
+
+  function loadSeen(key) {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+    } catch (e) {
+      return new Set();
+    }
+  }
+
+  const albumSeen = loadSeen(ALBUM_SEEN_KEY);
+  const notesSeen = loadSeen(NOTES_SEEN_KEY);
+
+  function saveSeen(key, set) {
+    try {
+      localStorage.setItem(key, JSON.stringify([...set]));
+    } catch (e) {}
+  }
+
+  function markAlbumSeen(index) {
+    albumSeen.add(String(index));
+    saveSeen(ALBUM_SEEN_KEY, albumSeen);
+  }
+
+  function markNoteSeen(index) {
+    notesSeen.add(String(index));
+    saveSeen(NOTES_SEEN_KEY, notesSeen);
+  }
+
+  function missingRequirements() {
+    const chaptersComplete =
+      D.chapters.length > 0 && D.chapters.every((c) => done.has(c.id));
+
+    const album = D.album || [];
+    const albumComplete =
+      album.length === 0 || album.every((_, i) => albumSeen.has(String(i)));
+    const notes = D.cartinhas || [];
+    const notesComplete =
+      notes.length > 0 && notes.every((_, i) => notesSeen.has(String(i)));
+
+    const missing = [];
+
+    if (!chaptersComplete) missing.push("WhatsApp");
+    if (!albumComplete) missing.push("Álbum");
+    if (!notesComplete) missing.push("Cartinhas");
+
+    return missing;
+  }
+
+  function canOpenFinal() {
+    return missingRequirements().length === 0;
+  }
+  function notify(a) {
+    document.querySelectorAll(".notif").forEach((n) => n.remove());
+    const n = el(
+      "div",
+      "notif",
+      `<span>💌</span><div><b>${esc(a[0])}</b><small>${esc(a[1])}</small></div>`,
+    );
+    document.body.appendChild(n);
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() => n.classList.add("on")),
+    );
+    setTimeout(() => {
+      n.classList.remove("on");
+      setTimeout(() => n.remove(), 600);
+    }, 3800);
+  }
+  function buildHub() {
+    const L = $("#chapters");
+    L.innerHTML = "";
+
+    D.chapters.forEach((c) => {
+      const b = el(
+        "button",
+        "card" + (done.has(c.id) ? " ok" : ""),
+        `<small>${esc(c.kicker || "")}</small><b>${esc(c.title)}</b><em>${esc(c.subtitle || "")}</em>`,
+      );
+
+      b.onclick = () => openChapter(c);
+      L.appendChild(b);
+    });
+
+    const f = $("#finalBtn");
+    const missing = missingRequirements();
+    const open = missing.length === 0;
+
+    f.classList.toggle("lock", !open);
+
+    f.onclick = () => {
+      if (canOpenFinal()) {
+        openFinal();
+      } else {
+        notify([
+          "Ainda não, Muel 💚",
+          "Falta concluir: " +
+            missingRequirements().join(", ") +
+            ". O Fim espera por você ✦",
+        ]);
+      }
+    };
+
+    $("#carinho").textContent = D.carinhos[0] || "";
+    music(D.musicByScreen.hub);
+  }
+  /* ---------- cartinhas ---------- */
+
+  function renderNotes() {
+    const grid = $("#notesGrid");
+    grid.innerHTML = "";
+
+    D.cartinhas.forEach((n, i) => {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "folded-letter";
+
+      card.innerHTML = `
+      <span class="letter-heart">♡</span>
+      <span class="letter-title"></span>
+      <span class="letter-hint">toque para abrir</span>
+      <span class="letter-fold"></span>
+    `;
+
+      card.querySelector(".letter-title").textContent =
+        n.title || "Uma cartinha";
+      card.addEventListener("click", () => openNote(i));
+      grid.appendChild(card);
+    });
+  }
+
+  function openNote(index) {
+    const n = D.cartinhas[index];
+    markNoteSeen(index);
+
+    $("#nFrom").textContent = "";
+    $("#nTitle").textContent = n.title || "";
+    $("#nText").textContent = n.text || "";
+
+    $("#notesGrid").hidden = true;
+    $("#noteReader").hidden = false;
+
+    const paper = $("#noteReader .note");
+    paper.classList.remove("note-opening");
+    void paper.offsetWidth;
+    paper.classList.add("note-opening");
+  }
+
+  function closeNoteReader() {
+    $("#noteReader").hidden = true;
+    $("#notesGrid").hidden = false;
+  }
+
+  $("#notesBtn").onclick = () => {
+    if (!D.cartinhas.length) return toast("Nenhuma cartinha ainda");
+
+    renderNotes();
+    closeNoteReader();
+    $("#notes").classList.add("on");
+  };
+
+  $("#nBack").onclick = closeNoteReader;
+  $("#nClose").onclick = () => {
+    $("#notes").classList.remove("on");
+    buildHub();
+  };
+
+  /* ---------- player de áudio (usado no chat e no final) ---------- */
+  const E = {
+    seq: [],
+    i: 0,
+    paused: false,
+    speed: 1,
+    t: null,
+    rem: 0,
+    t0: 0,
+    fn: null,
+    nodes: [],
+    wait: false,
+    cur: null,
+    ind: null,
+    resumeAud: false,
+  };
+  function player(src, done) {
+    const a = new Audio(src);
+    a.preload = "metadata";
+    const w = el("div", "pl"),
+      bt = el("button", "pp2", "▶"),
+      wv = el("div", "wv"),
+      tm = el("span", "tm", "0:00");
+    for (let k = 0; k < 30; k++) {
+      const s = el("i");
+      s.style.height = 25 + Math.abs(Math.sin(k * 1.7)) * 60 + "%";
+      wv.appendChild(s);
+    }
+    w.append(bt, wv, tm);
+    const bars = [...wv.children];
+    const paint = () => {
+      const p = a.duration ? a.currentTime / a.duration : 0;
+      bars.forEach((b, k) => b.classList.toggle("on", k / bars.length < p));
+      tm.textContent =
+        fmt(a.currentTime) + " / " + (a.duration ? fmt(a.duration) : "--:--");
+    };
+    a.ontimeupdate = paint;
+    a.onloadedmetadata = paint;
+    a.onplay = () => {
+      E.cur = a;
+      a.playbackRate = E.speed;
+      voiceOn();
+      w.classList.add("playing");
+      bt.textContent = "❚❚";
+    };
+    a.onpause = () => {
+      voiceOff();
+      w.classList.remove("playing");
+      bt.textContent = "▶";
+    };
+    a.onended = () => {
+      voiceOff();
+      a.currentTime = 0;
+      paint();
+      done && done();
+    }; // pode ouvir de novo
+    a.onerror = () => {
+      tm.textContent = "áudio não encontrado";
+      w.classList.add("miss");
+      done && setTimeout(done, 1800);
+    };
+    bt.onclick = () => {
+      if (a.paused) {
+        if (E.cur && E.cur !== a) E.cur.pause();
+        a.play().catch(() => {});
+      } else a.pause();
+    };
+    wv.onclick = (e) => {
+      const r = wv.getBoundingClientRect();
+      if (a.duration)
+        a.currentTime = (a.duration * (e.clientX - r.left)) / r.width;
+    };
+    return { el: w, audio: a };
+  }
+
+  /* ---------- visualizador em tela cheia (fotos do chat e do álbum) ---------- */
+  function lightbox(src, vid) {
+    const o = el("div", "lbx"),
+      x = el(vid ? "video" : "img"),
+      c = el("button", "lbx-x", "✕");
+    x.src = src;
+    x.draggable = false;
+    if (vid) {
+      x.controls = true;
+      x.playsInline = true;
+      x.autoplay = true;
+    } else
+      x.onclick = (e) => {
+        e.stopPropagation();
+        o.classList.toggle("zoom");
+      };
+    const close = () => {
+        if (vid) x.pause();
+        o.remove();
+        document.removeEventListener("keydown", esc2);
+      },
+      esc2 = (e) => {
+        if (e.key === "Escape") close();
+      };
+    c.onclick = (e) => {
+      e.stopPropagation();
+      close();
+    };
+    o.onclick = (e) => {
+      if (e.target === o) close();
+    };
+    document.addEventListener("keydown", esc2);
+    o.append(x, c);
+    document.body.appendChild(o);
+  }
+  /* ---------- motor do chat (pausável) ---------- */
+  const msgs = $("#msgs");
+  function stopAudio() {
+    if (E.cur) {
+      E.cur.pause();
+      E.cur = null;
+    }
+  }
+
+  /* ---------- linha do tempo e senha ---------- */
+
+  const datePanel = $("#datePanel");
+  const dateList = $("#dateList");
+  const passwordModal = $("#passwordModal");
+  const passwordForm = $("#passwordForm");
+  const passwordInput = $("#datePassword");
+  const passwordError = $("#passwordError");
+
+  const SECRET_PASSWORD = "101224";
+  const VISITED_KEY = "muel16_visited_dates";
+
+  let visitedDates = new Set();
+  let futureUnlocked = false;
+  let passwordAttempts = 0;
+  let passwordBlockedUntil = 0;
+  let pendingDate = null;
+
+  function dateKey(d) {
+    return `${d.dd}/${d.mes}/${d.yy}`;
+  }
+
+  function loadVisitedDates() {
+    // O histórico permanece apenas na memória desta página.
+  }
+
+  function saveVisitedDates() {
+    // Não salvar o histórico no navegador.
+  }
+
+  function getDates() {
+    return E.seq
+      .map((item, index) =>
+        item.type === "dday"
+          ? { ...item, idx: index, key: dateKey(item) }
+          : null,
+      )
+      .filter(Boolean);
+  }
+
+  function markDateVisited(index) {
+    const d = E.seq[index];
+    if (!d || d.type !== "dday") return;
+
+    visitedDates.add(`${E.ch.id}_${dateKey(d)}`);
+    saveVisitedDates();
+    refreshDates();
+  }
+
+  function isVisited(d) {
+    return visitedDates.has(`${E.ch.id}_${d.key}`);
+  }
+
+  function refreshDates() {
+    if (!dateList || !E.seq || !E.ch) return;
+
+    const dates = getDates();
+    const currentDate = [...E.nodes]
+      .reverse()
+      .map((n) => E.seq[n.idx])
+      .find((item) => item && item.type === "dday");
+
+    dateList.innerHTML = "";
+
+    dates.forEach((d) => {
+      const visited = isVisited(d);
+      const locked = !visited && !futureUnlocked;
+      const current =
+        currentDate &&
+        currentDate.dd === d.dd &&
+        currentDate.mes === d.mes &&
+        currentDate.yy === d.yy;
+
+      const b = el(
+        "button",
+        "date-option" + (current ? " current" : "") + (locked ? " locked" : ""),
+      );
+
+      b.innerHTML = `
+      <span class="date-option-name">${d.dd} de ${d.mes} de ${d.yy}</span>
+      <span class="date-option-mark">${locked ? "🔒" : current ? "♥" : "♡"}</span>
+    `;
+
+      b.onclick = () => {
+        if (locked) {
+          pendingDate = d;
+          openPassword();
+        } else {
+          jumpToDate(d);
+        }
+      };
+
+      dateList.appendChild(b);
+    });
+  }
+
+  function openPassword() {
+    passwordInput.value = "";
+    passwordError.textContent = "";
+    passwordModal.hidden = false;
+    setTimeout(() => passwordInput.focus(), 100);
+  }
+
+  function closePassword() {
+    passwordModal.hidden = true;
+    pendingDate = null;
+  }
+
+  $("#passwordClose").onclick = closePassword;
+
+  passwordForm.onsubmit = (e) => {
+    e.preventDefault();
+
+    if (Date.now() < passwordBlockedUntil) {
+      const seconds = Math.ceil((passwordBlockedUntil - Date.now()) / 1000);
+      passwordError.textContent = `Espere ${seconds} segundos para tentar novamente.`;
+      return;
+    }
+
+    if (passwordInput.value === SECRET_PASSWORD) {
+      const target = pendingDate;
+
+      futureUnlocked = true;
+      passwordAttempts = 0;
+      passwordModal.hidden = true;
+      pendingDate = null;
+
+      refreshDates();
+
+      if (target) {
+        jumpToDate(target);
+      }
+
+      return;
+    }
+
+    passwordAttempts++;
+    passwordInput.value = "";
+
+    if (passwordAttempts >= 3) {
+      passwordBlockedUntil = Date.now() + 2 * 60 * 1000;
+      passwordAttempts = 0;
+      passwordError.textContent =
+        "Ops! Muitas tentativas. Tente novamente em 2 minutos. 💗";
+    } else {
+      passwordError.textContent = `Senha incorreta. Restam ${3 - passwordAttempts} tentativas.`;
+    }
+  };
+
+  function jumpToDate(d) {
+    stopAudio();
+    E.wait = false;
+    E.busy = false;
+    E.done = false;
+
+    const existing = E.nodes.find((n) => n.idx === d.idx);
+
+    if (existing) {
+      // A data já apareceu: apenas volta visualmente até ela.
+      existing.node.scrollIntoView({ behavior: "smooth", block: "start" });
+      datePanel.hidden = true;
+      return;
+    }
+
+    // Data desbloqueada, mas ainda não exibida nesta reprodução.
+    E.i = d.idx;
+    datePanel.hidden = true;
+    $("#hSt").textContent = "online";
+  }
+
+  console.log("BOTÃO DA LINHA DO TEMPO:", $("#dateBtn"));
+  $("#dateBtn").onclick = () => {
+    refreshDates();
+    datePanel.hidden = !datePanel.hidden;
+  };
+
+  $("#dateClose").onclick = () => {
+    datePanel.hidden = true;
+  };
+  const row = (k, inner, cls = "") => {
+    const r = el(
+      "div",
+      "row " +
+        (k === "glinda" ? "r " : "") +
+        (k === "meta" ? "metar " : "") +
+        cls,
+    );
+    const av =
+      k === "meta"
+        ? '<span class="av emo"><img src="assets/icons/k_sparkle1.png" alt=""></span>'
+        : `<img class="av" src="${D.avatars[k]}" alt="">`;
+    r.innerHTML = av + `<div class="m">${inner}</div>`;
+    return r;
+  };
+  function add(node, idx) {
+    node
+      .querySelectorAll(".clamp")
+      .forEach((p) => (p.onclick = () => p.classList.toggle("open")));
+
+    msgs.appendChild(node);
+    E.nodes.push({ node, idx });
+
+    if (node.classList.contains("dday")) {
+      markDateVisited(idx);
+    }
+
+    msgs.scrollTop = msgs.scrollHeight;
+
+    if (
+      node.classList.contains("row") &&
+      !node.classList.contains("r") &&
+      !node.classList.contains("metar")
+    ) {
+      chime(988);
+      setTimeout(() => chime(1318, 0.2, 0.04), 90);
+    }
+  }
+  function openChapter(c) {
+    stopAudio();
+    loadVisitedDates();
+    futureUnlocked = false;
+    pendingDate = null;
+
+    Object.assign(E, {
+      seq: c.items.map((x) => ({ ...x })),
+      i: chapterProgress.get(c.id) || 0,
+      nodes: [],
+      wait: false,
+      busy: false,
+      ch: c,
+      done: false,
+    });
+
+    msgs.innerHTML = "";
+    $("#hAv").src = D.avatars.elphie;
+    $("#hName").textContent = nm("elphie");
+    $("#chTitle").textContent = "";
+    $("#hSt").textContent = "online";
+
+    datePanel.hidden = true;
+    show("chat");
+    music(c.music || D.musicByScreen.chat);
+
+    msgs.appendChild(
+      el(
+        "div",
+        "hint",
+        "Toque em “Próxima” para ir lendo.<br>Segure o botão para avançar mais rápido ✦",
+      ),
+    );
+  }
+  function render(it, i) {
+    if (it.type === "sticker") {
+      const r = row(
+          it.sender,
+          `<img class="stk" src="${it.src}" alt="">`,
+          "in",
+        ),
+        m = r.querySelector(".m");
+      m.classList.add("bare");
+      add(r, i);
+      if (it.gone)
+        setTimeout(() => {
+          m.classList.remove("bare");
+          m.innerHTML =
+            '<p class="del">🚫 Essa mensagem foi apagada para todos</p>';
+        }, 4000);
+      return false;
+    }
+    if (it.type === "fwd") {
+      add(
+        row(
+          it.sender,
+          `<small class="fw">↪ Encaminhada</small><div class="fwb">${esc(it.text)}</div><span class="t">${it.time || ""}</span>`,
+          "in",
+        ),
+        i,
+      );
+      return false;
+    }
+    if (it.type === "text") {
+      const r = row(
+        it.sender,
+        `<p class="${it.text.length > 260 ? "clamp" : ""}">${esc(it.text)}</p><span class="t">${it.time || ""}</span>`,
+        "in",
+      );
+      add(r, i);
+      if (it.gone) setTimeout(() => { r.querySelector('.m').innerHTML = '<p class="del">🚫 Essa mensagem foi apagada para todos</p>'; }, 4000);
+      if (it.edited) setTimeout(() => { r.querySelector('p').innerHTML = esc(it.edited) + ' <small class="ed">editada</small>'; }, 4000);
+      return false;
+    }
+    if (it.type === "audio") {
+      const p = player(it.audio),
+        r = row(
+          it.sender,
+          it.emoji ? '<small class="fw">↪ Encaminhada</small>' : "",
+          "in aud",
+        );
+      if (it.emoji)
+        r.querySelector(".av").outerHTML =
+          '<span class="av emo">' + it.emoji + "</span>";
+      r.querySelector(".m").append(p.el, el("span", "t", it.time || ""));
+      add(r, i);
+      return false;
+    }
+    if (it.type === "narration") {
+      add(el("div", "narr", esc(it.text)), i);
+      return false;
+    }
+    if (it.type === "dday") {
+      add(
+        el(
+          "div",
+          "dday",
+          `<span class="ds">✦ 💚 ✦</span><small>Dia…</small><b>${it.dd} de ${it.mes}</b><em>de ${it.yy}</em><span class="dh">💖 👠 🧹 💖</span>`,
+        ),
+        i,
+      );
+      return false;
+    }
+    if (it.type === "date") {
+      add(el("div", "date", esc(it.text)), i);
+      return false;
+    }
+    if (it.type === 'video') { const r = row(it.sender || 'elphie', `<figure class="pol"><video class="vid" src="${esc(it.src)}" controls playsinline preload="metadata"></video><figcaption>${esc(it.text || '')}</figcaption></figure>`, 'in'); add(r, i); return false; }
+    if (it.type === "image") {
+      const r = row(
+          it.sender || "elphie",
+          `<figure class="pol"><img class="pic" src="${esc(it.src)}" alt=""><figcaption>${esc(it.text || "")}</figcaption></figure>`,
+          "in",
+        ),
+        im = r.querySelector("img.pic");
+      im.onerror = () =>
+        im.replaceWith(
+          el(
+            "div",
+            "ph",
+            "✦<br>foto ainda não adicionada<br><small>" +
+              esc(it.src) +
+              "</small>",
+          ),
+        );
+      im.onclick = () => lightbox(im.currentSrc || im.src);
+      add(r, i);
+      return false;
+    }
+    if (it.type === "choice") {
+      const wrap = el("div", "cw");
+      wrap.append(row(it.sender || "elphie", `<p>${esc(it.text)}</p>`, "in"));
+      if (it.chosen) {
+        wrap.append(row("glinda", `<p>${esc(it.chosen)}</p>`, "in"));
+        add(wrap, i);
+        return false;
+      }
+      const box = el("div", "choice " + (it.cls || ""));
+      it.options.forEach((o) => {
+        const b = el("button", "opt", esc(o.label));
+        b.onclick = () => {
+          if (o.action === "home") {
+            goHome();
+            return;
+          }
+          it.chosen = o.label;
+          box.remove();
+          wrap.append(row("glinda", `<p>${esc(o.label)}</p>`, "in"));
+          E.wait = false;
+          saveChapterProgress();
+          msgs.scrollTop = msgs.scrollHeight;
+        };
+        box.appendChild(b);
+      });
+      wrap.append(box);
+      add(wrap, i);
+      return true;
+    }
+    return false;
+  }
+
+  function next() {
+    if (E.busy || E.wait) return;
+
+    const it = E.seq[E.i];
+    if (!it) return finish();
+
+    const i = E.i;
+
+    if (it.type === "audio") {
+      E.busy = true;
+
+      const r = row(
+        it.sender,
+        '<div class="rec"><b>REC</b><div class="eq"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>',
+        "aud",
+      );
+
+      msgs.appendChild(r);
+      msgs.scrollTop = msgs.scrollHeight;
+      $("#hSt").textContent = nm(it.sender) + " gravando áudio…";
+
+      if (it.photo) {
+        setTimeout(() => {
+          render({ type: "image", sender: "elphie", src: it.photo }, i);
+          msgs.insertBefore(E.nodes[E.nodes.length - 1].node, r);
+        }, 350);
+      }
+
+      setTimeout(() => {
+        r.remove();
+        $("#hSt").textContent = "online";
+        render(it, i);
+        E.i++;
+        saveChapterProgress();
+        E.busy = false;
+      }, 1200);
+
+      return;
+    }
+
+    E.wait = render(it, i);
+    E.i++;
+
+    if (it.type !== "choice") {
+      saveChapterProgress();
+    }
+  }
+
+  function back() {
+    if (E.busy || !E.nodes.length) return;
+
+    stopAudio();
+    E.wait = false;
+
+    const idx = E.nodes[E.nodes.length - 1].idx;
+
+    while (E.nodes.length && E.nodes[E.nodes.length - 1].idx === idx) {
+      E.nodes.pop().node.remove();
+    }
+
+    E.i = idx;
+  }
+
+  function finish() {
+    if (E.done) return;
+
+    E.done = true;
+
+    if (E.ch) {
+      done.add(E.ch.id);
+      saveChapterProgress();
+    }
+
+    const w = el(
+      "div",
+      "dday dend",
+      '<span class="ds">✦ 💚 ✦</span><b>Fim…</b><em>por enquanto ✨</em><span class="dh">💖 👠 🧹 💖</span>',
+    );
+
+    const b = el("button", "pill", "Voltar ao menu");
+    b.style.marginTop = "16px";
+    b.onclick = goHome;
+
+    w.appendChild(b);
+    msgs.appendChild(w);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+
+  function goHome() {
+    stopAudio();
+    buildHub();
+    show("hub");
+  }
+  $("#homeBtn").onclick = goHome;
+  $("#backBtn").onclick = back;
+  const nb = $("#nextBtn");
+  let hold, rep;
+  nb.onpointerdown = () => {
+    next();
+    hold = setTimeout(() => {
+      rep = setInterval(next, 500);
+    }, 600);
+  };
+  ["onpointerup", "onpointerleave", "onpointercancel"].forEach(
+    (ev) =>
+      (nb[ev] = () => {
+        clearTimeout(hold);
+        clearInterval(rep);
+      }),
+  );
+
+  /* ---------- player bonito da mensagem final (voltar 10s, pausar, avançar) ---------- */
+  function finalPlayer(src, done) {
+    const a = new Audio(src);
+    a.preload = "metadata";
+    const w = el("div", "fpl");
+    w.innerHTML = `<div class="fph"><img class="av" src="${D.avatars.elphie}" alt=""><div><b>${esc(nm("elphie"))}</b><small>mensagem final 💚</small></div></div><div class="wv"></div><div class="ftm"><span>0:00</span><span>--:--</span></div><div class="fct"><button class="fb" aria-label="Voltar 10 segundos">⏪<i>10</i></button><button class="fp" aria-label="Tocar ou pausar">▶</button><button class="ff" aria-label="Avançar 10 segundos"><i>10</i>⏩</button></div>`;
+    const wv = w.querySelector(".wv"),
+      tm = w.querySelectorAll(".ftm span"),
+      pp = w.querySelector(".fp");
+    for (let k = 0; k < 40; k++) {
+      const s = el("i");
+      s.style.height = 22 + Math.abs(Math.sin(k * 1.3)) * 70 + "%";
+      wv.appendChild(s);
+    }
+    const bars = [...wv.children];
+    const paint = () => {
+      const p = a.duration ? a.currentTime / a.duration : 0;
+      bars.forEach((b, k) => b.classList.toggle("on", k / bars.length < p));
+      tm[0].textContent = fmt(a.currentTime);
+      tm[1].textContent = a.duration ? fmt(a.duration) : "--:--";
+    };
+    a.ontimeupdate = paint;
+    a.onloadedmetadata = paint;
+    a.onplay = () => {
+      E.cur = a;
+      voiceOn();
+      w.classList.add("playing");
+      pp.textContent = "❚❚";
+    };
+    a.onpause = () => {
+      voiceOff();
+      w.classList.remove("playing");
+      pp.textContent = "▶";
+    };
+    a.onended = () => {
+      voiceOff();
+      a.currentTime = 0;
+      paint();
+      done && done();
+    };
+    a.onerror = () => {
+      tm[1].textContent = "áudio não encontrado";
+      done && setTimeout(done, 1800);
+    };
+    pp.onclick = () => (a.paused ? a.play().catch(() => {}) : a.pause());
+    w.querySelector(".fb").onclick = () => {
+      a.currentTime = Math.max(0, a.currentTime - 10);
+      paint();
+    };
+    w.querySelector(".ff").onclick = () => {
+      if (a.duration)
+        a.currentTime = Math.min(a.duration - 0.1, a.currentTime + 10);
+      paint();
+    };
+    wv.onclick = (e) => {
+      const r = wv.getBoundingClientRect();
+      if (a.duration)
+        a.currentTime = (a.duration * (e.clientX - r.left)) / r.width;
+      paint();
+    };
+    return { el: w, audio: a };
+  }
+  /* ---------- final ---------- */
+  function openFinal() {
+    if (!canOpenFinal()) {
+      buildHub();
+      show("hub");
+      notify([
+        "Ainda não, Muel 💚",
+        "Falta concluir: " + missingRequirements().join(", ") + ".",
+      ]);
+      return;
+    }
+    stopAudio();
+    show("final");
+    music(D.musicByScreen.final);
+    const F = D.final,
+      box = $("#finalBox");
+    box.innerHTML = $(".crown").outerHTML;
+    F.lines.forEach((t, i) => {
+      const p = el("p", "fl", esc(t));
+      p.style.animationDelay = i * 2.4 + "s";
+      box.appendChild(p);
+    });
+    const bk = el("button", "round fback", "‹");
+    bk.setAttribute("aria-label", "Voltar ao menu");
+    bk.onclick = () => {
+      stopAudio();
+      buildHub();
+      show("hub");
+    };
+    box.appendChild(bk);
+    let shown = false;
+    const reveal = () => {
+      if (shown) return;
+      shown = true;
+      ph.classList.add("show");
+      let n = 0;
+      const iv = setInterval(() => {
+        spark(
+          innerWidth / 2 + (Math.random() - 0.5) * 220,
+          innerHeight * 0.4 + (Math.random() - 0.5) * 120,
+          10,
+          ["#ff7eb6", "#2fbf8a", "#fff"],
+        );
+        if (++n > 18) clearInterval(iv);
+      }, 450);
+      for (let k = 0; k < 8; k++)
+        setTimeout(
+          () =>
+            fx.appendChild(
+              Object.assign(el("i", "bub"), {
+                style: `width:${30 + k * 6}px;height:${30 + k * 6}px;left:${10 + k * 11}%;animation-duration:7s`,
+              }),
+            ),
+          k * 300,
+        );
+      const b = el("button", "pill ghost", esc(F.backText || "Voltar"));
+      b.onclick = () => {
+        stopAudio();
+        buildHub();
+        show("hub");
+      };
+      box.appendChild(b);
+    };
+    const pl = finalPlayer(F.audio, () => setTimeout(reveal, 900));
+    const w = el("div", "fin-pl fp2");
+    w.append(pl.el);
+    w.style.animationDelay = F.lines.length * 2.4 + "s";
+    box.appendChild(w);
+    const ph = el("h2", "phrase");
+    F.phrase.split(" ").forEach((wd, k) => {
+      const s = el("span", "", esc(wd) + "&nbsp;");
+      s.style.transitionDelay = k * 0.5 + "s";
+      ph.appendChild(s);
+    });
+    box.appendChild(ph);
+  }
+
+  /* ---------- sons suaves (sintetizados, sem arquivos) ---------- */
+  let ac;
+  function chime(f, d = 0.18, v = 0.045) {
+    if (!musOn) return;
+    try {
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      const o = ac.createOscillator(),
+        g = ac.createGain();
+      o.type = "sine";
+      o.frequency.value = f;
+      g.gain.setValueAtTime(v, ac.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + d);
+      o.connect(g);
+      g.connect(ac.destination);
+      o.start();
+      o.stop(ac.currentTime + d);
+    } catch (e) {}
+  }
+  /* estrelinhas */
+  setInterval(() => {
+    if (fx.children.length > 22) return;
+    const s = el("i", "star");
+    s.innerHTML =
+      '<img src="assets/icons/k_sparkle' +
+      (1 + Math.floor(Math.random() * 3)) +
+      '.png" alt="">';
+    s.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${14 + Math.random() * 16}px`;
+    s.onanimationend = () => s.remove();
+    fx.appendChild(s);
+  }, 1600);
+  /* ---------- verificador de arquivos: abra index.html#teste ---------- */
+  function checkFiles() {
+    const L = [];
+    Object.values(D.avatars).forEach((x) => L.push(["i", x]));
+    Object.values(D.music).forEach((m) => L.push(["a", m.src]));
+    const scan = (a) =>
+      a.forEach((x) => {
+        x.audio && L.push(["a", x.audio]);
+        x.src && L.push(["i", x.src]);
+      });
+    D.chapters.forEach((c) => scan(c.items));
+    D.flashbacks.forEach((f) => scan(f.messages));
+    L.push(["a", D.final.audio]);
+    const o = el(
+      "div",
+      "overlay on",
+      '<div class="note tst"><h3>Verificação de arquivos</h3><div id="tl"></div><button class="pill ghost" id="tc">Fechar</button></div>',
+    );
+    document.body.appendChild(o);
+    o.querySelector("#tc").onclick = () => o.remove();
+    L.forEach(([k, p]) => {
+      const li = el("p", "", "… " + esc(p));
+      o.querySelector("#tl").appendChild(li);
+      const ok = () => (li.innerHTML = "✓ " + esc(p)),
+        bad = () =>
+          (li.innerHTML =
+            '<b style="color:#b33">✗ ' + esc(p) + " (não encontrado)</b>");
+      if (k === "i") {
+        const i = new Image();
+        i.onload = ok;
+        i.onerror = bad;
+        i.src = p;
+      } else {
+        const a = new Audio();
+        a.preload = "metadata";
+        a.onloadedmetadata = ok;
+        a.onerror = bad;
+        a.src = p;
+      }
+    });
+  }
+  $("#chkBtn").onclick = checkFiles;
+  if (location.hash === "#teste") $("#chkBtn").classList.remove("hide");
+  /* brilhinhos ao tocar em qualquer lugar */
+  document.addEventListener("pointerdown", (e) =>
+    spark(e.clientX, e.clientY, 7, ["#ff7eb6", "#ff3d95", "#f6dfa8", "#fff"]),
+  );
+  /* ---------- álbum (fotos e vídeos soltos; lista em DATA.album) ---------- */
+
+  $("#albumBtn").onclick = () => {
+    buildAlbum();
+    show("album");
+  };
+  $("#albumBack").onclick = () => {
+    buildHub();
+    show("hub");
+  };
+  function buildAlbum() {
+    const g = $("#albumGrid"),
+      A = D.album || [];
+    g.innerHTML = "";
+    if (!A.length) {
+      g.innerHTML =
+        '<p class="empty">O álbum ainda está vazio ✦<br><small>Coloque as fotos e vídeos em assets/album/ e liste em DATA.album no data.js.</small></p>';
+      return;
+    }
+    A.forEach((a, i) => {
+      const v = a.type === "video" || /\.(mp4|webm|mov)$/i.test(a.src),
+        f = el("figure", "alb"),
+        m = el(v ? "video" : "img");
+      m.src = a.src;
+      if (v) {
+        m.preload = "metadata";
+        m.muted = true;
+        m.playsInline = true;
+      }
+      m.onerror = () => f.classList.add("miss");
+      f.appendChild(m);
+      if (a.caption) f.appendChild(el("figcaption", "", esc(a.caption)));
+      f.onclick = () => {
+        markAlbumSeen(i);
+        lightbox(a.src, v);
+      };
+      g.appendChild(f);
+    });
+  }
+})();
