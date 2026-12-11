@@ -99,7 +99,7 @@ window.DATA = {
     },
     {
       title: "09 🩷 — E ainda teremos histórias para contar",
-      text: `Espero que daqui a muitos anos a gente ainda esteja trocando fofocas, atualizando um ao outro sobre pessoas que nem fazem mais parte da nossa vida (Graças a Deus), descobrindo coisas para colocar na nossa lista de pessoas estranhas, fazendo planos inúteis, criando um grupo para algo que só falamos uma ves, descobrindo 500 hobbies por ano que vamos largar todos em menos de 2 meses, achando um desenho antigo e vendo todos os episodios dele em um dia, criando hiperfocos em personagens aleatórios e mais um milhão de coisas. Porque, aparentemente, algumas pessoas nunca deixam de nos proporcionar entretenimento, mesmo quando tudo que queremos é viver em paz, como a siririca tuber.`,
+      text: `Espero que daqui a muitos anos a gente ainda esteja trocando fofocas, atualizando um ao outro sobre pessoas que nem fazem mais parte da nossa vida (Graças a Deus), descobrindo coisas para colocar na nossa lista de pessoas estranhas, fazendo planos inúteis, criando um grupo para algo que só falamos uma vez, descobrindo 500 hobbies por ano que vamos largar todos em menos de 2 meses, achando um desenho antigo e vendo todos os episodios dele em um dia, criando hiperfocos em personagens aleatórios e mais um milhão de coisas. Porque, aparentemente, algumas pessoas nunca deixam de nos proporcionar entretenimento, mesmo quando tudo que queremos é viver em paz, como a siririca tuber.`,
     },
     {
       title: "10 💚 — Há sempre algo novo para descobrir",
