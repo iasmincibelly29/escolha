@@ -14,7 +14,7 @@ window.DATA = {
     forGood: {
       title: "Tudo mudou em mim",
       src: "assets/audio/music/tudo-mudou-em-mim.mp3",
-      volume: 0.28,
+      volume: 0.31,
     },
   },
   musicByScreen: { hub: "forGood", chat: "forGood", final: "forGood" },
