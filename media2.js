@@ -214,5 +214,6 @@ window.DATA=window.DATA||{};DATA.media=Object.assign(DATA.media||{},{
   "tomate": "assets/images/chat/tomate.jpg",
   "brasil": "assets/images/chat/brasil.webp",
   "elemudou": "assets/audio/chat/elemudou.ogg",
+  "us": assets/videos/album/us.mp4
 
 });
