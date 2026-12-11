@@ -25,5 +25,5 @@ rows.forEach(r => { r.x = r.x.replace(/\n+$/, '');
     else if (k === 'fwd') it = { ...b, type: 'fwd', text: r.x.split('\n').slice(1).join('\n') }; }
   if (!it) it = { ...b, type: 'text', text: r.x, typing: same ? false : undefined };
   items.push(it); prev = r; });
-D.chapters = [{ id: 'c1', kicker: 'Nossa história', title: '16 anos de magia', subtitle: rows.length + ' mensagens guardadas', items }];
+D.chapters = [{ id: 'c1', kicker: 'Nossa história', title: 'Entre conversas e memórias', subtitle: rows.length + ' mensagens guardadas', items }];
 })();
