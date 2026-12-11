@@ -1,6 +1,6 @@
 /* chat.js — lê o texto bruto (DATA.raw, formato WhatsApp) e monta o capítulo. Comandos: #audio chave [foto=chave] | #foto chave [legenda] | #fig chave | #figx chave (apagada) | #fwd Nome (linhas abaixo) */
 (function () {
-const D = window.DATA, M = D.media || {}, W = { Muel: 'glinda', Belly: 'elphie', 'Meta AI': 'meta' };
+const D = window.DATA, M = D.media || {}, W = { Muel: 'glinda', Belly: 'elphye', 'Meta AI': 'meta' };
 const MES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const re = /^\[(\d\d)\/(\d\d)\/(\d{4}), (\d{1,2}(?::\d\d)?(?: ?[AP]M)?)\] ([^:]+): ?(.*)$/;
 const rows = []; let cur = null;
