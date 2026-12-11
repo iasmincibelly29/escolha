@@ -2668,6 +2668,20 @@ Fim
 [28/11/2025, 1:47 PM] Belly: #audio audio_meu_abelha
 [28/11/2025, 1:51 PM] Muel: EU VOU MORRER
 [28/11/2025, 1:51 PM] Muel: Eu rindo jubto
+
+[10/08/2025, 8:49 PM] Belly: #video desistindo
+[10/08/2025, 8:49 PM] Belly: Tô morrendo
+[10/08/2025, 8:50 PM] Belly: A traça falando "o barulho delas desistindo..."
+[10/08/2025, 8:50 PM] Belly: 😍
+[10/08/2025, 8:58 PM] Muel: Que ódio
+[10/08/2025, 8:58 PM] Muel: 😍
+[10/08/2025, 8:58 PM] Muel: Elas vindo voando 💔🪽
+[10/08/2025, 8:59 PM] Muel: Uhhuuuuuuu
+[10/08/2025, 8:59 PM] Muel: Ahaaaahhahaaaa
+[10/08/2025, 8:59 PM] Muel: 😍
+[10/08/2025, 8:59 PM] Belly: KKKKKKKKKKKKKKKKKK
+[10/08/2025, 9:03 PM] Muel: Ai que ódio
+
 [28/11/2025, 1:51 PM] Muel: Que ódio
 [21/08/2025, 12:10 PM] Belly: Vc é idiota?
 [21/08/2025, 12:12 PM] Muel: Caiu notificação sua
