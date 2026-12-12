@@ -787,3 +787,26 @@ body{font-family:"Didot","Bodoni MT","Playfair Display","Cormorant Garamond",Geo
 }
 .vid{width:100%;display:block;border-radius:3px;max-height:340px;background:#000}
 .ed{opacity:.55;font-style:italic;font-size:11px}
+
+.m {
+  position: relative;
+}
+
+.saved-heart {
+  position: absolute;
+  top: -9px;
+  right: -7px;
+  z-index: 5;
+  width: 23px;
+  height: 23px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid #f6c1d8;
+  color: #f0197d;
+  font-size: 15px;
+  line-height: 1;
+  box-shadow: 0 2px 8px rgba(240, 25, 125, .22);
+  pointer-events: none;
+  }
