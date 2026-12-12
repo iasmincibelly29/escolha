@@ -1,4 +1,3 @@
-
 /* app.js — o motor do site. Para adicionar lembranças, edite só o data.js. */
 (function () {
   const D = window.DATA,
@@ -157,6 +156,7 @@
   /* ---------- menu (hub) ---------- */
   // Progresso do WhatsApp: permanece apenas enquanto o site estiver aberto.
   const done = new Set();
+  const heardAudios = new Set();
   const chapterProgress = new Map();
   let ci = 0;
 
@@ -214,7 +214,17 @@
 
   function missingRequirements() {
     const chaptersComplete =
-      D.chapters.length > 0 && D.chapters.every((c) => done.has(c.id));
+      D.chapters.length > 0 &&
+      D.chapters.every((c) => {
+        const completed = done.has(c.id);
+
+        const audiosComplete = c.items.every(
+          (item, index) =>
+            item.type !== "audio" || heardAudios.has(`${c.id}_${index}`),
+        );
+
+        return completed && audiosComplete;
+      });
 
     const album = D.album || [];
     const albumComplete =
@@ -368,25 +378,44 @@
   function player(src, done) {
     const a = new Audio(src);
     a.preload = "metadata";
+
     const w = el("div", "pl"),
       bt = el("button", "pp2", "▶"),
       wv = el("div", "wv"),
       tm = el("span", "tm", "0:00");
+
     for (let k = 0; k < 30; k++) {
       const s = el("i");
       s.style.height = 25 + Math.abs(Math.sin(k * 1.7)) * 60 + "%";
       wv.appendChild(s);
     }
+
     w.append(bt, wv, tm);
+
     const bars = [...wv.children];
+
+    let playedUntil = 0;
+
     const paint = () => {
+      if (
+        !a.paused &&
+        a.currentTime >= playedUntil - 0.1 &&
+        a.currentTime <= playedUntil + 1.5
+      ) {
+        playedUntil = Math.max(playedUntil, a.currentTime);
+      }
+
       const p = a.duration ? a.currentTime / a.duration : 0;
+
       bars.forEach((b, k) => b.classList.toggle("on", k / bars.length < p));
+
       tm.textContent =
         fmt(a.currentTime) + " / " + (a.duration ? fmt(a.duration) : "--:--");
     };
+
     a.ontimeupdate = paint;
     a.onloadedmetadata = paint;
+
     a.onplay = () => {
       E.cur = a;
       a.playbackRate = E.speed;
@@ -394,33 +423,50 @@
       w.classList.add("playing");
       bt.textContent = "❚❚";
     };
+
     a.onpause = () => {
       voiceOff();
       w.classList.remove("playing");
       bt.textContent = "▶";
     };
+
     a.onended = () => {
+      const fullyHeard =
+        Number.isFinite(a.duration) &&
+        a.duration > 0 &&
+        playedUntil >= a.duration - 1.5;
+
       voiceOff();
       a.currentTime = 0;
       paint();
-      done && done();
-    }; // pode ouvir de novo
+
+      if (fullyHeard && done) {
+        done();
+      }
+    };
+
     a.onerror = () => {
       tm.textContent = "áudio não encontrado";
       w.classList.add("miss");
-      done && setTimeout(done, 1800);
     };
+
     bt.onclick = () => {
       if (a.paused) {
         if (E.cur && E.cur !== a) E.cur.pause();
         a.play().catch(() => {});
-      } else a.pause();
+      } else {
+        a.pause();
+      }
     };
+
     wv.onclick = (e) => {
       const r = wv.getBoundingClientRect();
-      if (a.duration)
+
+      if (a.duration) {
         a.currentTime = (a.duration * (e.clientX - r.left)) / r.width;
+      }
     };
+
     return { el: w, audio: a };
   }
 
@@ -500,7 +546,13 @@
 
   function applyFavorite(node, idx) {
     const m = node.querySelector(".m");
-    if (!m || !favorite || favorite.chapterId !== E.ch.id || favorite.index !== idx) return;
+    if (
+      !m ||
+      !favorite ||
+      favorite.chapterId !== E.ch.id ||
+      favorite.index !== idx
+    )
+      return;
 
     m.classList.add("saved");
 
@@ -508,74 +560,79 @@
       m.appendChild(el("span", "saved-heart", "♥"));
     }
   }
-  
-function setFavorite(node, idx) {
-  const isSame =
-    favorite &&
-    favorite.chapterId === E.ch.id &&
-    favorite.index === idx;
 
-  if (isSame) {
-    favorite = null;
+  function setFavorite(node, idx) {
+    const isSame =
+      favorite && favorite.chapterId === E.ch.id && favorite.index === idx;
+
+    if (isSame) {
+      favorite = null;
+
+      try {
+        localStorage.removeItem(FAVORITE_KEY);
+      } catch (e) {}
+
+      document.querySelectorAll(".saved-heart").forEach((x) => x.remove());
+      document
+        .querySelectorAll(".m.saved")
+        .forEach((x) => x.classList.remove("saved"));
+
+      refreshDates();
+      toast("Favorito removido 💗");
+      return;
+    }
+
+    favorite = {
+      chapterId: E.ch.id,
+      index: idx,
+    };
 
     try {
-      localStorage.removeItem(FAVORITE_KEY);
+      localStorage.setItem(FAVORITE_KEY, JSON.stringify(favorite));
     } catch (e) {}
 
-    document.querySelectorAll(".saved-heart").forEach(x => x.remove());
-    document.querySelectorAll(".m.saved").forEach(x => x.classList.remove("saved"));
+    document.querySelectorAll(".saved-heart").forEach((x) => x.remove());
+    document
+      .querySelectorAll(".m.saved")
+      .forEach((x) => x.classList.remove("saved"));
+
+    applyFavorite(node, idx);
 
     refreshDates();
-    toast("Favorito removido 💗");
-    return;
+    toast("Mensagem favoritada 💗");
   }
 
-  favorite = {
-    chapterId: E.ch.id,
-    index: idx
-  };
-
-  try {
-    localStorage.setItem(FAVORITE_KEY, JSON.stringify(favorite));
-  } catch (e) {}
-
-  document.querySelectorAll(".saved-heart").forEach(x => x.remove());
-  document.querySelectorAll(".m.saved").forEach(x => x.classList.remove("saved"));
-
-  applyFavorite(node, idx);
-
-  refreshDates();
-  toast("Mensagem favoritada 💗");
-}
-
-
   function bindFavorite(node, idx) {
-  const m = node.querySelector(".m");
-  if (!m) return;
+    const m = node.querySelector(".m");
+    if (!m) return;
 
-  let lastTap = 0;
+    let lastTap = 0;
 
-  // Dois cliques no computador
-  m.addEventListener("dblclick", (e) => {
-    e.preventDefault();
-    setFavorite(node, idx);
-  });
-
-  // Dois toques no celular
-  m.addEventListener("touchend", (e) => {
-    const now = Date.now();
-
-    if (now - lastTap < 400) {
+    // Dois cliques no computador
+    m.addEventListener("dblclick", (e) => {
       e.preventDefault();
-      lastTap = 0;
       setFavorite(node, idx);
-    } else {
-      lastTap = now;
-    }
-  }, { passive: false });
+    });
 
-  applyFavorite(node, idx);
-}
+    // Dois toques no celular
+    m.addEventListener(
+      "touchend",
+      (e) => {
+        const now = Date.now();
+
+        if (now - lastTap < 400) {
+          e.preventDefault();
+          lastTap = 0;
+          setFavorite(node, idx);
+        } else {
+          lastTap = now;
+        }
+      },
+      { passive: false },
+    );
+
+    applyFavorite(node, idx);
+  }
 
   function dateKey(d) {
     return `${d.dd}/${d.mes}/${d.yy}`;
@@ -721,12 +778,12 @@ function setFavorite(node, idx) {
   };
 
   function returnToFavorite() {
-  if (!favorite || !E.ch || favorite.chapterId !== E.ch.id) return;
+    if (!favorite || !E.ch || favorite.chapterId !== E.ch.id) return;
 
-  const idx = favorite.index;
-  if (!Number.isInteger(idx) || idx < 0 || idx >= E.seq.length) return;
+    const idx = favorite.index;
+    if (!Number.isInteger(idx) || idx < 0 || idx >= E.seq.length) return;
 
-  restoreFavoriteNow();
+    restoreFavoriteNow();
   }
 
   // O favorito só é restaurado quando este botão é apertado.
@@ -749,13 +806,14 @@ function setFavorite(node, idx) {
     E.restoring = true;
 
     // Reconstrói o histórico até a mensagem salva.
-    E.seq = E.ch.items.map(x => ({ ...x }));
+    E.seq = E.ch.items.map((x) => ({ ...x }));
 
     // A escolha inicial já foi feita para que o histórico possa ser reconstruído.
-    const choice = E.seq.find(x => x.type === "choice");
+    const choice = E.seq.find((x) => x.type === "choice");
 
     if (choice && !choice.chosen) {
-      const option = choice.options.find(x => x.action === "start") || choice.options[0];
+      const option =
+        choice.options.find((x) => x.action === "start") || choice.options[0];
       if (option) choice.chosen = option.label;
     }
 
@@ -766,8 +824,8 @@ function setFavorite(node, idx) {
       el(
         "div",
         "hint",
-        "Toque em “Próxima” para ir lendo.<br>Segure o botão para avançar mais rápido ✦"
-      )
+        "Toque em “Próxima” para ir lendo.<br>Segure o botão para avançar mais rápido ✦",
+      ),
     );
 
     for (let i = 0; i <= idx; i++) {
@@ -779,12 +837,12 @@ function setFavorite(node, idx) {
     E.busy = false;
     E.restoring = false;
 
-    const savedNode = E.nodes.find(n => n.idx === idx);
+    const savedNode = E.nodes.find((n) => n.idx === idx);
 
     if (savedNode) {
       savedNode.node.scrollIntoView({
         behavior: "smooth",
-        block: "center"
+        block: "center",
       });
     }
 
@@ -942,12 +1000,17 @@ function setFavorite(node, idx) {
       return false;
     }
     if (it.type === "audio") {
-      const p = player(it.audio),
-        r = row(
-          it.sender,
-          it.emoji ? '<small class="fw">↪ Encaminhada</small>' : "",
-          "in aud",
-        );
+      const audioId = `${E.ch.id}_${i}`;
+
+      const p = player(it.audio, () => {
+        heardAudios.add(audioId);
+      });
+
+      const r = row(
+        it.sender,
+        it.emoji ? '<small class="fw">↪ Encaminhada</small>' : "",
+        "in aud",
+      );
       if (it.emoji)
         r.querySelector(".av").outerHTML =
           '<span class="av emo">' + it.emoji + "</span>";
