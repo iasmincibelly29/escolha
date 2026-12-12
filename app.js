@@ -485,6 +485,76 @@
   let passwordBlockedUntil = 0;
   let pendingDate = null;
 
+  const FAVORITE_KEY = "muel16_chat_favorite";
+let favorite = null;
+let pendingFavorite = false;
+let lastTap = 0;
+let lastTapMessage = null;
+
+try {
+  favorite = JSON.parse(localStorage.getItem(FAVORITE_KEY) || "null");
+} catch (e) {
+  favorite = null;
+}
+
+function applyFavorite(node, idx) {
+  const m = node.querySelector(".m");
+  if (!m || !favorite || favorite.chapterId !== E.ch.id || favorite.index !== idx) return;
+
+  m.classList.add("saved");
+
+  if (!m.querySelector(".saved-heart")) {
+    m.appendChild(el("span", "saved-heart", "♥"));
+  }
+}
+
+function setFavorite(node, idx) {
+  favorite = {
+    chapterId: E.ch.id,
+    index: idx
+  };
+
+  try {
+    localStorage.setItem(FAVORITE_KEY, JSON.stringify(favorite));
+  } catch (e) {}
+
+  document.querySelectorAll(".saved-heart").forEach(x => x.remove());
+  document.querySelectorAll(".m.saved").forEach(x => x.classList.remove("saved"));
+
+  applyFavorite(node, idx);
+
+  refreshDates();
+  toast("Mensagem favoritada 💗");
+}
+
+function bindFavorite(node, idx) {
+  const m = node.querySelector(".m");
+  if (!m) return;
+
+  const save = () => setFavorite(node, idx);
+
+  // Dois cliques no computador
+  m.addEventListener("dblclick", save);
+
+  // Dois toques no celular
+  m.addEventListener("pointerup", e => {
+    if (e.pointerType !== "touch") return;
+
+    const now = Date.now();
+
+    if (lastTapMessage === m && now - lastTap < 380) {
+      lastTap = 0;
+      lastTapMessage = null;
+      save();
+    } else {
+      lastTap = now;
+      lastTapMessage = m;
+    }
+  });
+
+  applyFavorite(node, idx);
+} 
+
   function dateKey(d) {
     return `${d.dd}/${d.mes}/${d.yy}`;
   }
