@@ -508,8 +508,6 @@
       m.appendChild(el("span", "saved-heart", "♥"));
     }
   }
-
-  function setFavorite(node, idx) {
   
 function setFavorite(node, idx) {
   const isSame =
