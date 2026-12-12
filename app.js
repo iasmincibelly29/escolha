@@ -601,6 +601,12 @@ function bindFavorite(node, idx) {
 
     dateList.innerHTML = "";
 
+    const favoriteBtn = $("#favoriteReturn");
+
+if (favoriteBtn) {
+  favoriteBtn.hidden = !favorite || favorite.chapterId !== E.ch.id;
+}
+
     dates.forEach((d) => {
       const visited = isVisited(d);
       const locked = !visited && !futureUnlocked;
@@ -686,6 +692,92 @@ function bindFavorite(node, idx) {
     }
   };
 
+  function returnToFavorite() {
+  if (!favorite || !E.ch || favorite.chapterId !== E.ch.id) return;
+
+  const idx = favorite.index;
+  if (!Number.isInteger(idx) || idx < 0 || idx >= E.seq.length) return;
+
+  // Descobre a data à qual pertence a mensagem.
+  const dates = getDates();
+  const target = dates.filter(d => d.idx <= idx).pop();
+  const firstDate = dates[0];
+
+  // Uma data futura continua exigindo senha.
+  if (
+    target &&
+    firstDate &&
+    target.idx !== firstDate.idx &&
+    !isVisited(target) &&
+    !futureUnlocked
+  ) {
+    pendingDate = target;
+    pendingFavorite = true;
+    openPassword();
+    return;
+  }
+
+  restoreFavoriteNow();
+}
+
+function restoreFavoriteNow() {
+  if (!favorite || !E.ch) return;
+
+  const idx = favorite.index;
+
+  stopAudio();
+
+  E.wait = false;
+  E.busy = false;
+  E.done = false;
+  E.restoring = true;
+
+  // Reconstrói o histórico até a mensagem salva.
+  E.seq = E.ch.items.map(x => ({ ...x }));
+
+  // A escolha inicial já foi feita para que o histórico possa ser reconstruído.
+  const choice = E.seq.find(x => x.type === "choice");
+
+  if (choice && !choice.chosen) {
+    const option = choice.options.find(x => x.action === "start") || choice.options[0];
+    if (option) choice.chosen = option.label;
+  }
+
+  msgs.innerHTML = "";
+  E.nodes = [];
+
+  msgs.appendChild(
+    el(
+      "div",
+      "hint",
+      "Toque em “Próxima” para ir lendo.<br>Segure o botão para avançar mais rápido ✦"
+    )
+  );
+
+  for (let i = 0; i <= idx; i++) {
+    render(E.seq[i], i);
+  }
+
+  E.i = idx + 1;
+  E.wait = false;
+  E.busy = false;
+  E.restoring = false;
+
+  const savedNode = E.nodes.find(n => n.idx === idx);
+
+  if (savedNode) {
+    savedNode.node.scrollIntoView({
+      behavior: "smooth",
+      block: "center"
+    });
+  }
+
+  refreshDates();
+  datePanel.hidden = true;
+}
+
+  
+
   function jumpToDate(d) {
     stopAudio();
     E.wait = false;
@@ -737,7 +829,8 @@ function bindFavorite(node, idx) {
       .forEach((p) => (p.onclick = () => p.classList.toggle("open")));
 
     msgs.appendChild(node);
-    E.nodes.push({ node, idx });
+   E.nodes.push({ node, idx });
+   bindFavorite(node, idx);
 
     if (node.classList.contains("dday")) {
       markDateVisited(idx);
