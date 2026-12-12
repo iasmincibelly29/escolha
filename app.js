@@ -721,31 +721,12 @@ function setFavorite(node, idx) {
   };
 
   function returnToFavorite() {
-    if (!favorite || !E.ch || favorite.chapterId !== E.ch.id) return;
+  if (!favorite || !E.ch || favorite.chapterId !== E.ch.id) return;
 
-    const idx = favorite.index;
-    if (!Number.isInteger(idx) || idx < 0 || idx >= E.seq.length) return;
+  const idx = favorite.index;
+  if (!Number.isInteger(idx) || idx < 0 || idx >= E.seq.length) return;
 
-    // Descobre a data à qual pertence a mensagem.
-    const dates = getDates();
-    const target = dates.filter(d => d.idx <= idx).pop();
-    const firstDate = dates[0];
-
-    // Uma data futura continua exigindo senha.
-    if (
-      target &&
-      firstDate &&
-      target.idx !== firstDate.idx &&
-      !isVisited(target) &&
-      !futureUnlocked
-    ) {
-      pendingDate = target;
-      pendingFavorite = true;
-      openPassword();
-      return;
-    }
-
-    restoreFavoriteNow();
+  restoreFavoriteNow();
   }
 
   // O favorito só é restaurado quando este botão é apertado.
