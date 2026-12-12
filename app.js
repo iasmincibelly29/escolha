@@ -510,23 +510,46 @@
   }
 
   function setFavorite(node, idx) {
-    favorite = {
-      chapterId: E.ch.id,
-      index: idx
-    };
+  
+function setFavorite(node, idx) {
+  const isSame =
+    favorite &&
+    favorite.chapterId === E.ch.id &&
+    favorite.index === idx;
+
+  if (isSame) {
+    favorite = null;
 
     try {
-      localStorage.setItem(FAVORITE_KEY, JSON.stringify(favorite));
+      localStorage.removeItem(FAVORITE_KEY);
     } catch (e) {}
 
     document.querySelectorAll(".saved-heart").forEach(x => x.remove());
     document.querySelectorAll(".m.saved").forEach(x => x.classList.remove("saved"));
 
-    applyFavorite(node, idx);
-
     refreshDates();
-    toast("Mensagem favoritada 💗");
+    toast("Favorito removido 💗");
+    return;
   }
+
+  favorite = {
+    chapterId: E.ch.id,
+    index: idx
+  };
+
+  try {
+    localStorage.setItem(FAVORITE_KEY, JSON.stringify(favorite));
+  } catch (e) {}
+
+  document.querySelectorAll(".saved-heart").forEach(x => x.remove());
+  document.querySelectorAll(".m.saved").forEach(x => x.classList.remove("saved"));
+
+  applyFavorite(node, idx);
+
+  refreshDates();
+  toast("Mensagem favoritada 💗");
+}
+
 
   function bindFavorite(node, idx) {
     const m = node.querySelector(".m");
