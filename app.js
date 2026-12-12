@@ -199,6 +199,40 @@
   const HEARD_AUDIOS_KEY = "muel16_heard_audios";
   const heardAudios = loadSeen(HEARD_AUDIOS_KEY);
 
+  // Vídeos do chat e do álbum assistidos até o fim: também ficam salvos.
+  const WATCHED_VIDEOS_KEY = "muel16_watched_videos";
+  const watchedVideos = loadSeen(WATCHED_VIDEOS_KEY);
+  const ALBUM_VIDEOS_KEY = "muel16_album_videos_watched";
+  const albumVideosWatched = loadSeen(ALBUM_VIDEOS_KEY);
+
+  const isAlbumVideo = (a) =>
+    a.type === "video" || /\.(mp4|webm|mov)$/i.test(a.src || "");
+
+  // Só conta se o vídeo foi assistido em sequência até o fim (pular não vale).
+  function trackFullWatch(v, onFull) {
+    let playedUntil = 0;
+
+    v.addEventListener("timeupdate", () => {
+      if (
+        !v.paused &&
+        v.currentTime >= playedUntil - 0.1 &&
+        v.currentTime <= playedUntil + 1.5
+      ) {
+        playedUntil = Math.max(playedUntil, v.currentTime);
+      }
+    });
+
+    v.addEventListener("ended", () => {
+      if (
+        Number.isFinite(v.duration) &&
+        v.duration > 0 &&
+        playedUntil >= v.duration - 1.5
+      ) {
+        onFull();
+      }
+    });
+  }
+
   function saveSeen(key, set) {
     try {
       localStorage.setItem(key, JSON.stringify([...set]));
@@ -221,17 +255,26 @@
       D.chapters.every((c) => {
         const completed = done.has(c.id);
 
-        const audiosComplete = c.items.every(
-          (item, index) =>
-            item.type !== "audio" || heardAudios.has(`${c.id}_${index}`),
-        );
+        const mediaComplete = c.items.every((item, index) => {
+          const id = `${c.id}_${index}`;
 
-        return completed && audiosComplete;
+          if (item.type === "audio") return heardAudios.has(id);
+          if (item.type === "video") return watchedVideos.has(id);
+
+          return true;
+        });
+
+        return completed && mediaComplete;
       });
 
     const album = D.album || [];
     const albumComplete =
-      album.length === 0 || album.every((_, i) => albumSeen.has(String(i)));
+      album.length === 0 ||
+      album.every((a, i) =>
+        isAlbumVideo(a)
+          ? albumVideosWatched.has(String(i))
+          : albumSeen.has(String(i)),
+      );
     const notes = D.cartinhas || [];
     const notesComplete =
       notes.length > 0 && notes.every((_, i) => notesSeen.has(String(i)));
@@ -474,7 +517,7 @@
   }
 
   /* ---------- visualizador em tela cheia (fotos do chat e do álbum) ---------- */
-  function lightbox(src, vid) {
+  function lightbox(src, vid, onFull) {
     const o = el("div", "lbx"),
       x = el(vid ? "video" : "img"),
       c = el("button", "lbx-x", "✕");
@@ -484,6 +527,7 @@
       x.controls = true;
       x.playsInline = true;
       x.autoplay = true;
+      if (onFull) trackFullWatch(x, onFull);
     } else
       x.onclick = (e) => {
         e.stopPropagation();
@@ -1044,7 +1088,7 @@
       add(el("div", "date", esc(it.text)), i);
       return false;
     }
-    if (it.type === 'video') { const r = row(it.sender || 'elphie', `<figure class="pol"><video class="vid" src="${esc(it.src)}" controls playsinline preload="metadata"></video><figcaption>${esc(it.text || '')}</figcaption></figure>`, 'in'); add(r, i); return false; }
+    if (it.type === 'video') { const r = row(it.sender || 'elphie', `<figure class="pol"><video class="vid" src="${esc(it.src)}" controls playsinline preload="metadata"></video><figcaption>${esc(it.text || '')}</figcaption></figure>`, 'in'); const videoId = `${E.ch.id}_${i}`; trackFullWatch(r.querySelector("video"), () => { watchedVideos.add(videoId); saveSeen(WATCHED_VIDEOS_KEY, watchedVideos); }); add(r, i); return false; }
     if (it.type === "image") {
       const r = row(
           it.sender || "elphie",
@@ -1178,29 +1222,45 @@
     );
 
     // Avisa quais áudios ainda não foram ouvidos, agrupados por dia.
-    const pending = new Map();
+    const pendingAudio = new Map();
+    const pendingVideo = new Map();
     let day = "início do capítulo";
 
     if (E.ch) {
       E.ch.items.forEach((item, index) => {
+        const id = `${E.ch.id}_${index}`;
+
         if (item.type === "dday") {
           day = `${item.dd} de ${item.mes} de ${item.yy}`;
         }
 
-        if (item.type === "audio" && !heardAudios.has(`${E.ch.id}_${index}`)) {
-          pending.set(day, (pending.get(day) || 0) + 1);
+        if (item.type === "audio" && !heardAudios.has(id)) {
+          pendingAudio.set(day, (pendingAudio.get(day) || 0) + 1);
+        }
+
+        if (item.type === "video" && !watchedVideos.has(id)) {
+          pendingVideo.set(day, (pendingVideo.get(day) || 0) + 1);
         }
       });
     }
 
-    if (pending.size) {
-      const lines = [...pending].map(([d, n]) => {
-        const where = d === "início do capítulo" ? "no " : "no dia ";
-        return n === 1
-          ? `🎧 Áudio restante ${where}${d}`
-          : `🎧 ${n} áudios restantes ${where}${d}`;
-      });
+    const whereText = (d) =>
+      d === "início do capítulo" ? "no " + d : "no dia " + d;
 
+    const lines = [
+      ...[...pendingAudio].map(([d, n]) =>
+        n === 1
+          ? `🎧 Áudio restante ${whereText(d)}`
+          : `🎧 ${n} áudios restantes ${whereText(d)}`,
+      ),
+      ...[...pendingVideo].map(([d, n]) =>
+        n === 1
+          ? `🎬 Vídeo restante ${whereText(d)}`
+          : `🎬 ${n} vídeos restantes ${whereText(d)}`,
+      ),
+    ];
+
+    if (lines.length) {
       const warn = el("p", "", lines.map(esc).join("<br>"));
       warn.style.cssText =
         "margin-top:14px;font-size:.95em;line-height:1.5;opacity:.9";
@@ -1488,8 +1548,15 @@
       f.appendChild(m);
       if (a.caption) f.appendChild(el("figcaption", "", esc(a.caption)));
       f.onclick = () => {
-        markAlbumSeen(i);
-        lightbox(a.src, v);
+        if (v) {
+          lightbox(a.src, v, () => {
+            albumVideosWatched.add(String(i));
+            saveSeen(ALBUM_VIDEOS_KEY, albumVideosWatched);
+          });
+        } else {
+          markAlbumSeen(i);
+          lightbox(a.src, v);
+        }
       };
       g.appendChild(f);
     });
