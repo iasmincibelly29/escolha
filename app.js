@@ -156,7 +156,6 @@
   /* ---------- menu (hub) ---------- */
   // Progresso do WhatsApp: permanece apenas enquanto o site estiver aberto.
   const done = new Set();
-  const heardAudios = new Set();
   const chapterProgress = new Map();
   let ci = 0;
 
@@ -195,6 +194,10 @@
 
   const albumSeen = loadSeen(ALBUM_SEEN_KEY);
   const notesSeen = loadSeen(NOTES_SEEN_KEY);
+
+  // Áudios do WhatsApp ouvidos até o fim: ficam salvos no navegador.
+  const HEARD_AUDIOS_KEY = "muel16_heard_audios";
+  const heardAudios = loadSeen(HEARD_AUDIOS_KEY);
 
   function saveSeen(key, set) {
     try {
@@ -837,6 +840,9 @@
     E.busy = false;
     E.restoring = false;
 
+    // Voltar por uma mensagem favoritada conta as mensagens até ela como lidas.
+    saveChapterProgress();
+
     const savedNode = E.nodes.find((n) => n.idx === idx);
 
     if (savedNode) {
@@ -1004,6 +1010,7 @@
 
       const p = player(it.audio, () => {
         heardAudios.add(audioId);
+        saveSeen(HEARD_AUDIOS_KEY, heardAudios);
       });
 
       const r = row(
@@ -1169,6 +1176,36 @@
       "dday dend",
       '<span class="ds">✦ 💚 ✦</span><b>Fim…</b><em>por enquanto ✨</em><span class="dh">💖 👠 🧹 💖</span>',
     );
+
+    // Avisa quais áudios ainda não foram ouvidos, agrupados por dia.
+    const pending = new Map();
+    let day = "início do capítulo";
+
+    if (E.ch) {
+      E.ch.items.forEach((item, index) => {
+        if (item.type === "dday") {
+          day = `${item.dd} de ${item.mes} de ${item.yy}`;
+        }
+
+        if (item.type === "audio" && !heardAudios.has(`${E.ch.id}_${index}`)) {
+          pending.set(day, (pending.get(day) || 0) + 1);
+        }
+      });
+    }
+
+    if (pending.size) {
+      const lines = [...pending].map(([d, n]) => {
+        const where = d === "início do capítulo" ? "no " : "no dia ";
+        return n === 1
+          ? `🎧 Áudio restante ${where}${d}`
+          : `🎧 ${n} áudios restantes ${where}${d}`;
+      });
+
+      const warn = el("p", "", lines.map(esc).join("<br>"));
+      warn.style.cssText =
+        "margin-top:14px;font-size:.95em;line-height:1.5;opacity:.9";
+      w.appendChild(warn);
+    }
 
     const b = el("button", "pill", "Voltar ao menu");
     b.style.marginTop = "16px";
