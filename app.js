@@ -1,3 +1,4 @@
+
 /* app.js — o motor do site. Para adicionar lembranças, edite só o data.js. */
 (function () {
   const D = window.DATA,
@@ -486,74 +487,74 @@
   let pendingDate = null;
 
   const FAVORITE_KEY = "muel16_chat_favorite";
-let favorite = null;
-let pendingFavorite = false;
-let lastTap = 0;
-let lastTapMessage = null;
-
-try {
-  favorite = JSON.parse(localStorage.getItem(FAVORITE_KEY) || "null");
-} catch (e) {
-  favorite = null;
-}
-
-function applyFavorite(node, idx) {
-  const m = node.querySelector(".m");
-  if (!m || !favorite || favorite.chapterId !== E.ch.id || favorite.index !== idx) return;
-
-  m.classList.add("saved");
-
-  if (!m.querySelector(".saved-heart")) {
-    m.appendChild(el("span", "saved-heart", "♥"));
-  }
-}
-
-function setFavorite(node, idx) {
-  favorite = {
-    chapterId: E.ch.id,
-    index: idx
-  };
+  let favorite = null;
+  let pendingFavorite = false;
+  let lastTap = 0;
+  let lastTapMessage = null;
 
   try {
-    localStorage.setItem(FAVORITE_KEY, JSON.stringify(favorite));
-  } catch (e) {}
+    favorite = JSON.parse(localStorage.getItem(FAVORITE_KEY) || "null");
+  } catch (e) {
+    favorite = null;
+  }
 
-  document.querySelectorAll(".saved-heart").forEach(x => x.remove());
-  document.querySelectorAll(".m.saved").forEach(x => x.classList.remove("saved"));
+  function applyFavorite(node, idx) {
+    const m = node.querySelector(".m");
+    if (!m || !favorite || favorite.chapterId !== E.ch.id || favorite.index !== idx) return;
 
-  applyFavorite(node, idx);
+    m.classList.add("saved");
 
-  refreshDates();
-  toast("Mensagem favoritada 💗");
-}
-
-function bindFavorite(node, idx) {
-  const m = node.querySelector(".m");
-  if (!m) return;
-
-  const save = () => setFavorite(node, idx);
-
-  // Dois cliques no computador
-  m.addEventListener("dblclick", save);
-
-  // Dois toques no celular
-  m.addEventListener("pointerup", e => {
-    if (e.pointerType !== "touch") return;
-
-    const now = Date.now();
-
-    if (lastTapMessage === m && now - lastTap < 380) {
-      lastTap = 0;
-      lastTapMessage = null;
-      save();
-    } else {
-      lastTap = now;
-      lastTapMessage = m;
+    if (!m.querySelector(".saved-heart")) {
+      m.appendChild(el("span", "saved-heart", "♥"));
     }
-  });
+  }
 
-  applyFavorite(node, idx);
-} 
+  function setFavorite(node, idx) {
+    favorite = {
+      chapterId: E.ch.id,
+      index: idx
+    };
+
+    try {
+      localStorage.setItem(FAVORITE_KEY, JSON.stringify(favorite));
+    } catch (e) {}
+
+    document.querySelectorAll(".saved-heart").forEach(x => x.remove());
+    document.querySelectorAll(".m.saved").forEach(x => x.classList.remove("saved"));
+
+    applyFavorite(node, idx);
+
+    refreshDates();
+    toast("Mensagem favoritada 💗");
+  }
+
+  function bindFavorite(node, idx) {
+    const m = node.querySelector(".m");
+    if (!m) return;
+
+    const save = () => setFavorite(node, idx);
+
+    // Dois cliques no computador
+    m.addEventListener("dblclick", save);
+
+    // Dois toques no celular
+    m.addEventListener("pointerup", e => {
+      if (e.pointerType !== "touch") return;
+
+      const now = Date.now();
+
+      if (lastTapMessage === m && now - lastTap < 380) {
+        lastTap = 0;
+        lastTapMessage = null;
+        save();
+      } else {
+        lastTap = now;
+        lastTapMessage = m;
+      }
+    });
+
+    applyFavorite(node, idx);
+  }
 
   function dateKey(d) {
     return `${d.dd}/${d.mes}/${d.yy}`;
@@ -603,9 +604,9 @@ function bindFavorite(node, idx) {
 
     const favoriteBtn = $("#favoriteReturn");
 
-if (favoriteBtn) {
-  favoriteBtn.hidden = !favorite || favorite.chapterId !== E.ch.id;
-}
+    if (favoriteBtn) {
+      favoriteBtn.hidden = !favorite || favorite.chapterId !== E.ch.id;
+    }
 
     dates.forEach((d) => {
       const visited = isVisited(d);
@@ -629,6 +630,7 @@ if (favoriteBtn) {
       b.onclick = () => {
         if (locked) {
           pendingDate = d;
+          pendingFavorite = false;
           openPassword();
         } else {
           jumpToDate(d);
@@ -649,6 +651,7 @@ if (favoriteBtn) {
   function closePassword() {
     passwordModal.hidden = true;
     pendingDate = null;
+    pendingFavorite = false;
   }
 
   $("#passwordClose").onclick = closePassword;
@@ -664,15 +667,19 @@ if (favoriteBtn) {
 
     if (passwordInput.value === SECRET_PASSWORD) {
       const target = pendingDate;
+      const restoreFavorite = pendingFavorite;
 
       futureUnlocked = true;
       passwordAttempts = 0;
       passwordModal.hidden = true;
       pendingDate = null;
+      pendingFavorite = false;
 
       refreshDates();
 
-      if (target) {
+      if (restoreFavorite) {
+        restoreFavoriteNow();
+      } else if (target) {
         jumpToDate(target);
       }
 
@@ -693,90 +700,95 @@ if (favoriteBtn) {
   };
 
   function returnToFavorite() {
-  if (!favorite || !E.ch || favorite.chapterId !== E.ch.id) return;
+    if (!favorite || !E.ch || favorite.chapterId !== E.ch.id) return;
 
-  const idx = favorite.index;
-  if (!Number.isInteger(idx) || idx < 0 || idx >= E.seq.length) return;
+    const idx = favorite.index;
+    if (!Number.isInteger(idx) || idx < 0 || idx >= E.seq.length) return;
 
-  // Descobre a data à qual pertence a mensagem.
-  const dates = getDates();
-  const target = dates.filter(d => d.idx <= idx).pop();
-  const firstDate = dates[0];
+    // Descobre a data à qual pertence a mensagem.
+    const dates = getDates();
+    const target = dates.filter(d => d.idx <= idx).pop();
+    const firstDate = dates[0];
 
-  // Uma data futura continua exigindo senha.
-  if (
-    target &&
-    firstDate &&
-    target.idx !== firstDate.idx &&
-    !isVisited(target) &&
-    !futureUnlocked
-  ) {
-    pendingDate = target;
-    pendingFavorite = true;
-    openPassword();
-    return;
+    // Uma data futura continua exigindo senha.
+    if (
+      target &&
+      firstDate &&
+      target.idx !== firstDate.idx &&
+      !isVisited(target) &&
+      !futureUnlocked
+    ) {
+      pendingDate = target;
+      pendingFavorite = true;
+      openPassword();
+      return;
+    }
+
+    restoreFavoriteNow();
   }
 
-  restoreFavoriteNow();
-}
+  // O favorito só é restaurado quando este botão é apertado.
+  const favoriteReturn = $("#favoriteReturn");
 
-function restoreFavoriteNow() {
-  if (!favorite || !E.ch) return;
-
-  const idx = favorite.index;
-
-  stopAudio();
-
-  E.wait = false;
-  E.busy = false;
-  E.done = false;
-  E.restoring = true;
-
-  // Reconstrói o histórico até a mensagem salva.
-  E.seq = E.ch.items.map(x => ({ ...x }));
-
-  // A escolha inicial já foi feita para que o histórico possa ser reconstruído.
-  const choice = E.seq.find(x => x.type === "choice");
-
-  if (choice && !choice.chosen) {
-    const option = choice.options.find(x => x.action === "start") || choice.options[0];
-    if (option) choice.chosen = option.label;
+  if (favoriteReturn) {
+    favoriteReturn.onclick = returnToFavorite;
   }
 
-  msgs.innerHTML = "";
-  E.nodes = [];
+  function restoreFavoriteNow() {
+    if (!favorite || !E.ch) return;
 
-  msgs.appendChild(
-    el(
-      "div",
-      "hint",
-      "Toque em “Próxima” para ir lendo.<br>Segure o botão para avançar mais rápido ✦"
-    )
-  );
+    const idx = favorite.index;
 
-  for (let i = 0; i <= idx; i++) {
-    render(E.seq[i], i);
+    stopAudio();
+
+    E.wait = false;
+    E.busy = false;
+    E.done = false;
+    E.restoring = true;
+
+    // Reconstrói o histórico até a mensagem salva.
+    E.seq = E.ch.items.map(x => ({ ...x }));
+
+    // A escolha inicial já foi feita para que o histórico possa ser reconstruído.
+    const choice = E.seq.find(x => x.type === "choice");
+
+    if (choice && !choice.chosen) {
+      const option = choice.options.find(x => x.action === "start") || choice.options[0];
+      if (option) choice.chosen = option.label;
+    }
+
+    msgs.innerHTML = "";
+    E.nodes = [];
+
+    msgs.appendChild(
+      el(
+        "div",
+        "hint",
+        "Toque em “Próxima” para ir lendo.<br>Segure o botão para avançar mais rápido ✦"
+      )
+    );
+
+    for (let i = 0; i <= idx; i++) {
+      render(E.seq[i], i);
+    }
+
+    E.i = idx + 1;
+    E.wait = false;
+    E.busy = false;
+    E.restoring = false;
+
+    const savedNode = E.nodes.find(n => n.idx === idx);
+
+    if (savedNode) {
+      savedNode.node.scrollIntoView({
+        behavior: "smooth",
+        block: "center"
+      });
+    }
+
+    refreshDates();
+    datePanel.hidden = true;
   }
-
-  E.i = idx + 1;
-  E.wait = false;
-  E.busy = false;
-  E.restoring = false;
-
-  const savedNode = E.nodes.find(n => n.idx === idx);
-
-  if (savedNode) {
-    savedNode.node.scrollIntoView({
-      behavior: "smooth",
-      block: "center"
-    });
-  }
-
-  refreshDates();
-  datePanel.hidden = true;
-}
-
-  
 
   function jumpToDate(d) {
     stopAudio();
@@ -829,8 +841,8 @@ function restoreFavoriteNow() {
       .forEach((p) => (p.onclick = () => p.classList.toggle("open")));
 
     msgs.appendChild(node);
-   E.nodes.push({ node, idx });
-   bindFavorite(node, idx);
+    E.nodes.push({ node, idx });
+    bindFavorite(node, idx);
 
     if (node.classList.contains("dday")) {
       markDateVisited(idx);
@@ -850,12 +862,16 @@ function restoreFavoriteNow() {
   function openChapter(c) {
     stopAudio();
     loadVisitedDates();
+
+    // Cada entrada começa do início e exige novamente a senha para datas futuras.
+    visitedDates = new Set();
     futureUnlocked = false;
     pendingDate = null;
+    pendingFavorite = false;
 
     Object.assign(E, {
       seq: c.items.map((x) => ({ ...x })),
-      i: chapterProgress.get(c.id) || 0,
+      i: 0,
       nodes: [],
       wait: false,
       busy: false,
@@ -880,6 +896,8 @@ function restoreFavoriteNow() {
         "Toque em “Próxima” para ir lendo.<br>Segure o botão para avançar mais rápido ✦",
       ),
     );
+
+    refreshDates();
   }
   function render(it, i) {
     if (it.type === "sticker") {
