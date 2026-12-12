@@ -550,32 +550,32 @@ function setFavorite(node, idx) {
 
 
   function bindFavorite(node, idx) {
-    const m = node.querySelector(".m");
-    if (!m) return;
+  const m = node.querySelector(".m");
+  if (!m) return;
 
-    const save = () => setFavorite(node, idx);
+  let lastTap = 0;
 
-    // Dois cliques no computador
-    m.addEventListener("dblclick", save);
+  // Dois cliques no computador
+  m.addEventListener("dblclick", (e) => {
+    e.preventDefault();
+    setFavorite(node, idx);
+  });
 
-    // Dois toques no celular
-    m.addEventListener("pointerup", e => {
-      if (e.pointerType !== "touch") return;
+  // Dois toques no celular
+  m.addEventListener("touchend", (e) => {
+    const now = Date.now();
 
-      const now = Date.now();
+    if (now - lastTap < 400) {
+      e.preventDefault();
+      lastTap = 0;
+      setFavorite(node, idx);
+    } else {
+      lastTap = now;
+    }
+  }, { passive: false });
 
-      if (lastTapMessage === m && now - lastTap < 380) {
-        lastTap = 0;
-        lastTapMessage = null;
-        save();
-      } else {
-        lastTap = now;
-        lastTapMessage = m;
-      }
-    });
-
-    applyFavorite(node, idx);
-  }
+  applyFavorite(node, idx);
+}
 
   function dateKey(d) {
     return `${d.dd}/${d.mes}/${d.yy}`;
