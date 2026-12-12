@@ -3449,8 +3449,8 @@ E) 85 cm³
 [23/10/2025, 5:20 PM] Belly: KKKKKKKKKKKKKKKKKKKKKKK
 [23/10/2025, 5:20 PM] Muel: QUE SACO
 
-[26/10/2025, 11:23 PM] Muel: #audio audio_muel_eletem
 [26/10/2025, 11:23 PM] Muel: #audio audio_muel_eletem2
+[26/10/2025, 11:23 PM] Muel: #audio audio_muel_eletem
 [26/10/2025, 11:23 PM] Muel: #foto foto_gu_sim
 [26/10/2025, 11:23 PM] Belly: ELE TEM
 [26/10/2025, 11:24 PM] Belly: Amo as qualidades🤤
