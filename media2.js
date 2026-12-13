@@ -215,5 +215,6 @@ window.DATA=window.DATA||{};DATA.media=Object.assign(DATA.media||{},{
   "brasil": "assets/images/chat/brasil.webp",
   "elemudou": "assets/audio/chat/elemudou.ogg",
   "us": "assets/album/us.mp4",
-  "desistindo": "assets/videos/chat/desistindo.mp4"
+  "desistindo": "assets/videos/chat/desistindo.mp4",
+  "fumante": "assets/audio/chat/fumante.ogg"
 });
