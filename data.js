@@ -1585,6 +1585,13 @@ Lembre-se de que a segurança deve ser a prioridade número um. As autoridades e
 [27/06/2025, 12:44 AM] Muel: De barbaridade
 [27/06/2025, 12:46 AM] Belly: ●●
   |
+
+[06/08/2026, 12:00 PM] Belly: Tu viu que pode lamber cu?
+[06/08/2026, 12:01 PM] Belly: Aiai
+[06/08/2026, 12:02 PM] Muel: Simmmm
+[06/08/2026, 12:02 PM] Muel: E vi que não pode lamber a cabeçinha também
+[06/08/2026, 12:02 PM] Belly: Não pode
+
 [27/06/2025, 12:46 AM] Muel: AMIGA
 [27/06/2025, 12:46 AM] Muel: KSSKKSSKSKSKSKSKSKSKSKSKSKSKSO
 [27/06/2025, 12:46 AM] Belly: Amei
