@@ -1,4 +1,4 @@
-/* app.js — o motor do site. Para adicionar lembranças, edite só o data.js. */
+/* app.js — O motor do site inteiro. Para adicionar lembranças, edite só o data.js. */
 (function () {
   const D = window.DATA,
     $ = (s) => document.querySelector(s),
