@@ -3372,6 +3372,7 @@ E) 85 cm³
 [26/10/2025, 7:54 PM] Muel: 😔😔😔😔😔😔😔
 
 [26/10/2025, 8:01 PM] Belly: Voz de fumante
+[26/10/2025, 8:01 PM] Muel: #audio fumante
 [26/10/2025, 8:01 PM] Muel: #audio audio_muel_audiointeiro
 [26/10/2025, 8:02 PM] Belly: acontEEEEce
 [26/10/2025, 8:01 PM] Muel: #audio audio_muel_acontece
