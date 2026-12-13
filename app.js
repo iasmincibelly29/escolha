@@ -1257,6 +1257,8 @@
       days.set(d, cur);
     });
 
+    let warnEl = null;
+
     if (days.size) {
       let totalA = 0;
       let totalV = 0;
@@ -1284,8 +1286,8 @@
           `<div style="max-height:22vh;overflow-y:auto;-webkit-overflow-scrolling:touch">${rows.join("")}</div>`,
       );
       warn.style.cssText =
-        "margin:12px auto 0;max-width:260px;font-size:.8em;line-height:1.35;opacity:.9;text-align:center";
-      w.appendChild(warn);
+        "position:relative;z-index:1;margin:10px auto 14px;width:88%;max-width:320px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.85);box-shadow:0 2px 10px rgba(255,80,160,.18);font-size:.8em;line-height:1.35;text-align:center;color:#b0306f";
+      warnEl = warn;
     }
 
     const b = el("button", "pill", "Voltar ao menu");
@@ -1294,6 +1296,7 @@
 
     w.appendChild(b);
     msgs.appendChild(w);
+    if (warnEl) msgs.appendChild(warnEl);
     msgs.scrollTop = msgs.scrollHeight;
   }
 
