@@ -1244,26 +1244,47 @@
       });
     }
 
-    const whereText = (d) =>
-      d === "início do capítulo" ? "no " + d : "no dia " + d;
+    // Uma linha por dia, bem compacta: "12 de dezembro de 2024 · 🎧 2 · 🎬 1"
+    const days = new Map();
 
-    const lines = [
-      ...[...pendingAudio].map(([d, n]) =>
-        n === 1
-          ? `🎧 Áudio restante ${whereText(d)}`
-          : `🎧 ${n} áudios restantes ${whereText(d)}`,
-      ),
-      ...[...pendingVideo].map(([d, n]) =>
-        n === 1
-          ? `🎬 Vídeo restante ${whereText(d)}`
-          : `🎬 ${n} vídeos restantes ${whereText(d)}`,
-      ),
-    ];
+    pendingAudio.forEach((n, d) => {
+      days.set(d, { a: n, v: 0 });
+    });
 
-    if (lines.length) {
-      const warn = el("p", "", lines.map(esc).join("<br>"));
+    pendingVideo.forEach((n, d) => {
+      const cur = days.get(d) || { a: 0, v: 0 };
+      cur.v = n;
+      days.set(d, cur);
+    });
+
+    if (days.size) {
+      let totalA = 0;
+      let totalV = 0;
+
+      days.forEach((x) => {
+        totalA += x.a;
+        totalV += x.v;
+      });
+
+      const parts = [];
+      if (totalA) parts.push(`${totalA} ${totalA === 1 ? "áudio" : "áudios"}`);
+      if (totalV) parts.push(`${totalV} ${totalV === 1 ? "vídeo" : "vídeos"}`);
+
+      const rows = [...days].map(([d, x]) => {
+        const icons = [];
+        if (x.a) icons.push(`🎧 ${x.a}`);
+        if (x.v) icons.push(`🎬 ${x.v}`);
+        return `<div style="padding:3px 0">${esc(d)} · ${icons.join(" · ")}</div>`;
+      });
+
+      const warn = el(
+        "div",
+        "",
+        `<div style="font-weight:600;margin-bottom:4px">Falta ${parts.join(" e ")} 💗</div>` +
+          `<div style="max-height:22vh;overflow-y:auto;-webkit-overflow-scrolling:touch">${rows.join("")}</div>`,
+      );
       warn.style.cssText =
-        "margin-top:14px;font-size:.95em;line-height:1.5;opacity:.9";
+        "margin:12px auto 0;max-width:260px;font-size:.8em;line-height:1.35;opacity:.9;text-align:center";
       w.appendChild(warn);
     }
 
